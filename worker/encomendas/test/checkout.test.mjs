@@ -340,7 +340,8 @@ test('a encomenda pela transportadora (só compras, com nome): a forma das linha
   assert.equal(r.json.sai, true, 'o cartão sai para o formulário da ifthenpay');
   const enc = await lerKV(env, r.json.encomenda);
   const nome = catalogoBase().produtos.find((p) => p.id === 'quadro-primeiro-ano').nome;
-  assert.deepEqual(enc.linhas[0], { id: 'quadro-primeiro-ano', nome, modo: 'compra', qtd: 2, cor: 'rosa', cor_nome: 'Rosa', tamanho: null, tamanho_nome: null, digito: null, texto: 'Leonor', unidade_cents: 4500, total_cents: 9000, caucao_cents: 0, prazo_dias: 7 });
+  // (a `personalizacao` desde 1 dez 2026, docs/PERSONALIZADOS.md §3: o texto de sempre, com o rótulo do campo)
+  assert.deepEqual(enc.linhas[0], { id: 'quadro-primeiro-ano', nome, modo: 'compra', qtd: 2, cor: 'rosa', cor_nome: 'Rosa', tamanho: null, tamanho_nome: null, digito: null, texto: 'Leonor', personalizacao: [{ rotulo: 'O nome', valor: 'Leonor' }], unidade_cents: 4500, total_cents: 9000, caucao_cents: 0, prazo_dias: 7 });
   assert.equal(enc.total_cents, 9000 + 1900);
   assert.equal(enc.caucao_cents, 0);
   assert.equal(enc.entrega.escolha, 'transportadora');

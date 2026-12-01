@@ -14,8 +14,9 @@
  * A encomenda:
  *   { v: 1, encomenda: 'ER-20261201-K2Q9M7', chave, estado,
  *     festa: { data, levantar, devolver, nome } | null,         (só com alugueres; janelaAluguer)
- *     entrega: { escolha, zona?, morada?, codigoPostal?, localidade?, janela? },
+ *     entrega: { escolha, zona?, morada?, codigoPostal?, localidade?, janela? },   (escolha: … ou «correio»)
  *     linhas: [{ id, nome, modo, qtd, cor, cor_nome, tamanho, tamanho_nome, digito, texto,
+ *                personalizacao?: [{ rotulo, valor }],             (o que se escreveu: docs/PERSONALIZADOS.md)
  *                unidade_cents, total_cents, caucao_cents, prazo_dias? }],
  *     subtotal_cents, desconto_cents, motivo_desconto, cupao, envio_cents, caucao_cents, total_cents,
  *     pagamento: 'total' | 'sinal', agora_cents,
@@ -105,11 +106,12 @@ export const TRANSICOES_PAINEL = Object.freeze({
 });
 
 /* As transições que fazem sentido para ESTA encomenda: «pronta» só no levantamento, «enviada» só pela
-   transportadora, «devolvida» só com peças alugadas. */
+   transportadora ou pelo correio (os Personalizados), «devolvida» só com peças alugadas. */
+export const SEGUE_PELO_CORREIO = Object.freeze(['transportadora', 'correio']);
 function cabe(enc, estado) {
   const escolha = (enc.entrega || {}).escolha;
   if (estado === 'pronta') return escolha === 'levantamento';
-  if (estado === 'enviada') return escolha === 'transportadora';
+  if (estado === 'enviada') return SEGUE_PELO_CORREIO.includes(escolha);
   if (estado === 'devolvida') return temAlugueres(enc);
   return true;
 }
@@ -118,7 +120,7 @@ function cabe(enc, estado) {
 export function razaoParaNao(enc, novo) {
   if (!ESTADOS.includes(novo)) return 'Esse estado não existe.';
   if (novo === 'pronta' && !cabe(enc, novo)) return 'Só uma encomenda para levantar em Esposende fica «pronta».';
-  if (novo === 'enviada' && !cabe(enc, novo)) return 'Só uma encomenda que segue pela transportadora se marca «enviada».';
+  if (novo === 'enviada' && !cabe(enc, novo)) return 'Só uma encomenda que segue pela transportadora ou pelo correio se marca «enviada».';
   if (novo === 'devolvida' && !cabe(enc, novo)) return 'Só uma encomenda com peças alugadas se marca «devolvida».';
   if (enc.estado === novo) return `A encomenda já está «${novo}».`;
   const permitidas = (TRANSICOES_PAINEL[enc.estado] || []).filter((e) => cabe(enc, e));
@@ -289,7 +291,8 @@ export function vistaPublica(enc) {
     criada_em: enc.criada_em,
     festa: enc.festa ? { data: enc.festa.data, levantar: enc.festa.levantar, devolver: enc.festa.devolver, nome: enc.festa.nome || null } : null,
     entrega: (enc.entrega || {}).escolha || null,
-    linhas: (enc.linhas || []).map((l) => ({ id: l.id, cor_id: l.cor || null, nome: l.nome, modo: l.modo, qtd: l.qtd, cor: l.cor_nome || null, tamanho: l.tamanho_nome || null, digito: l.digito ?? null, texto: l.texto || null, total_cents: l.total_cents })),
+    // (a personalização de uma peça personalizada: o cliente já a sabe, foi ele que a escreveu)
+    linhas: (enc.linhas || []).map((l) => ({ id: l.id, cor_id: l.cor || null, nome: l.nome, modo: l.modo, qtd: l.qtd, cor: l.cor_nome || null, tamanho: l.tamanho_nome || null, digito: l.digito ?? null, texto: l.texto || null, ...(Array.isArray(l.personalizacao) && l.personalizacao.length ? { personalizacao: l.personalizacao } : {}), total_cents: l.total_cents })),
     subtotal_cents: enc.subtotal_cents,
     desconto_cents: enc.desconto_cents,
     motivo_desconto: enc.motivo_desconto || null,

@@ -16,14 +16,16 @@
 
 import {
   calcular, validarCupao, zonaDoCodigoPostal, validarCodigoPostal, janelaAluguer, primeiraDataPossivel, restoAte,
-  cents, podeAlugar, podeComprar, somarDias,
+  cents, podeAlugar, podeComprar, somarDias, linhaDe, PERSONALIZADOS, ROTULO_POR_OMISSAO, personalizacaoDe,
+  faltaNaPersonalizacao, oferecerCorreio, correioLigado,
 } from '../../src/scripts/regras.js';
 import { produtosPorId, componentesDe } from './catalogo.js';
 
 export const MAX_QTD = 20;          // a mesma do carrinho (carrinho.js, mudarQtd)
 export const MAX_LINHAS = 30;       // mais do que isto não é um carrinho, é um script
-export const MAX_LETRAS = 40;       // o nome numa peça personalizada (contrato, §3)
-export const ESCOLHAS_ENTREGA = Object.freeze(['levantamento', 'entrega', 'montagem', 'transportadora']);
+export const MAX_LETRAS = 40;       // o nome numa peça personalizada (contrato, §3; e o maxLetras da peça)
+// o correio só com personalizados comprados e com o preço do dono (docs/PERSONALIZADOS.md, §3)
+export const ESCOLHAS_ENTREGA = Object.freeze(['levantamento', 'entrega', 'montagem', 'transportadora', 'correio']);
 
 export class ErroDoPedido extends Error {
   constructor(mensagem, { campo = null, status = 400 } = {}) {
@@ -91,7 +93,8 @@ export function validarItens(bruto, porId) {
     const p = Object.prototype.hasOwnProperty.call(porId, it.id) ? porId[it.id] : null;
     if (!p) recusa('Uma peça do carrinho já não está na loja. Tire-a do carrinho para continuar.', 'itens');
     if (it.modo !== 'aluguer' && it.modo !== 'compra') recusa(`Escolha se quer alugar ou comprar «${p.nome}».`, 'itens');
-    if (it.modo === 'aluguer' && !podeAlugar(p)) recusa(`«${p.nome}» não se aluga: só se compra. Mude-a no carrinho.`, 'itens');
+    // um personalizado nunca se aluga, diga o catálogo o que disser
+    if (it.modo === 'aluguer' && (!podeAlugar(p) || linhaDe(p) === PERSONALIZADOS)) recusa(`«${p.nome}» não se aluga: só se compra. Mude-a no carrinho.`, 'itens');
     if (it.modo === 'compra' && !podeComprar(p)) recusa(`«${p.nome}» não se vende: só se aluga. Mude-a no carrinho.`, 'itens');
     if (!Number.isInteger(it.qtd) || it.qtd < 1 || it.qtd > MAX_QTD) recusa(`A quantidade de cada peça vai de 1 a ${MAX_QTD}.`, 'itens');
     const cor = it.cor === undefined || it.cor === null || it.cor === '' ? p.cor : it.cor;
@@ -101,18 +104,36 @@ export function validarItens(bruto, porId) {
       tamanho = it.tamanho === undefined || it.tamanho === null || it.tamanho === '' ? p.tamanhos[0].id : it.tamanho;
       if (!p.tamanhos.some((t) => t && t.id === tamanho)) recusa(`Esse tamanho não existe em «${p.nome}». Escolha outro na ficha da peça.`, 'itens');
     } else if (it.tamanho !== undefined && it.tamanho !== null && it.tamanho !== '') recusa(`«${p.nome}» não tem tamanhos. Junte-a outra vez ao carrinho, a partir da ficha.`, 'itens');
+    // O que o cliente escreveu (docs/PERSONALIZADOS.md, §3): o campo principal (`texto`) e os campos a mais da peça
+    // (`extras`, { ano: '2026' }), todos obrigatórios, até ao `maxLetras` de cada um, os `numerico` só com algarismos, e
+    // nenhum que a peça não tenha. A frase diz o rótulo e o nome da peça (faltaNaPersonalizacao, a mesma do site).
     let texto = null;
-    if (p.personalizavel) {
+    let extras = null;
+    const pe = p.personalizavel;
+    const vindos = it.extras === undefined || it.extras === null ? {} : it.extras;
+    if (typeof vindos !== 'object' || Array.isArray(vindos)) recusa(`O que se escreveu em «${p.nome}» não se reconhece. Junte-a outra vez ao carrinho, a partir da ficha.`, 'itens');
+    const definidos = pe && Array.isArray(pe.extras) ? pe.extras.filter((x) => x && typeof x.id === 'string') : [];
+    for (const k of Object.keys(vindos)) {
+      if (!definidos.some((x) => x.id === k)) recusa(`«${p.nome}» não tem o campo «${limpar(k, 30)}». Junte-a outra vez ao carrinho, a partir da ficha.`, 'itens');
+    }
+    if (pe) {
       texto = limpar(it.texto, 200);
-      if (!texto) recusa(`Falta o nome para «${p.nome}». Junte-a outra vez ao carrinho, a partir da ficha.`, 'itens');
-      if (texto.replace(/\s+/g, '').length > MAX_LETRAS || texto.length > MAX_LETRAS + 20) recusa(`O nome em «${p.nome}» tem mais de ${MAX_LETRAS} letras.`, 'itens');
+      const rotulo = limpar(pe.rotulo, 60) || ROTULO_POR_OMISSAO;
+      if (texto && (texto.replace(/\s+/g, '').length > MAX_LETRAS || texto.length > MAX_LETRAS + 20)) recusa(`${rotulo} em «${p.nome}» tem mais de ${MAX_LETRAS} letras.`, 'itens');
+      for (const x of definidos) {
+        const v = vindos[x.id];
+        const valor = typeof v === 'string' || typeof v === 'number' ? limpar(v, 200) : '';
+        if (valor) (extras ||= {})[x.id] = valor;
+      }
+      const falta = faltaNaPersonalizacao(p, { texto, extras });
+      if (falta) recusa(falta.frase, 'itens');
     }
     let digito = null;
     if (p.digitos) {
       if (!Number.isInteger(it.digito) || it.digito < 0 || it.digito > 9) recusa(`Escolha o número (de 0 a 9) de «${p.nome}».`, 'itens');
       digito = it.digito;
     }
-    return { id: p.id, modo: it.modo, cor, tamanho, texto, digito, qtd: it.qtd };
+    return { id: p.id, modo: it.modo, cor, tamanho, texto: texto || null, digito, ...(extras ? { extras } : {}), qtd: it.qtd };
   });
 }
 
@@ -151,6 +172,12 @@ export function validarPedido(corpo, cat, { hoje, indice = null }) {
   const escolha = e.escolha;
   if (!ESCOLHAS_ENTREGA.includes(escolha)) recusa('Escolha como recebe as peças.', 'entrega');
   if (escolha === 'transportadora' && temAluguer) recusa('As peças alugadas não vão pela transportadora: escolha o levantamento em Esposende ou a entrega.', 'entrega');
+  // o envio por correio: só com o preço do dono e só num carrinho de personalizados comprados (o site só o mostra assim)
+  if (escolha === 'correio' && !oferecerCorreio(itens, porId, cat.entregas)) {
+    recusa(correioLigado(cat.entregas)
+      ? 'O envio por correio é só para os personalizados. Escolha o levantamento em Esposende ou outra entrega.'
+      : 'O envio por correio não está disponível. Escolha o levantamento em Esposende ou a transportadora.', 'entrega');
+  }
   const entrega = { escolha };
   let zona = null;
   if (escolha === 'levantamento') {
@@ -162,7 +189,7 @@ export function validarPedido(corpo, cat, { hoje, indice = null }) {
     if (morada.length < 4 || morada.length > 200) recusa('Escreva a morada.', 'morada');
     const codigoPostal = limpar(e.codigoPostal, 20);
     if (!validarCodigoPostal(codigoPostal)) recusa('O código postal tem este formato: 4740-000.', 'codigoPostal');
-    if (escolha !== 'transportadora') {
+    if (escolha !== 'transportadora' && escolha !== 'correio') {
       zona = zonaDoCodigoPostal(codigoPostal);
       if (!zona || zona === 'fora') recusa('Esta morada fica fora das nossas zonas de entrega. Escolha levantar em Esposende, ou fale connosco para um orçamento.', 'codigoPostal');
     }
@@ -215,10 +242,13 @@ export function validarPedido(corpo, cat, { hoje, indice = null }) {
   const linhas = r.linhas.map((l) => {
     const p = porId[l.id];
     const t = l.tamanho && Array.isArray(p.tamanhos) ? p.tamanhos.find((x) => x && x.id === l.tamanho) : null;
+    // o que se escreveu, com os rótulos de hoje: o que o dono grava (o painel e os emails mostram-no tal e qual)
+    const personalizacao = personalizacaoDe(p, l);
     return {
       id: l.id, nome: p.nome, modo: l.modo, qtd: l.qtd,
       cor: l.cor, cor_nome: nomeDaCor(p, l.cor, cat), tamanho: l.tamanho || null, tamanho_nome: t ? t.nome : null,
       digito: l.digito ?? null, texto: l.texto || null,
+      ...(personalizacao.length ? { personalizacao } : {}),
       unidade_cents: cents(l.unit), total_cents: cents(l.total), caucao_cents: cents(l.caucao),
       ...(l.modo === 'compra' && p.venda && Number.isInteger(p.venda.prazo) ? { prazo_dias: p.venda.prazo } : {}),
       // um cenário alugado segura também as peças de que é feito (agenda.js, itensAlugados)

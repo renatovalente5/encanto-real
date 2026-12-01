@@ -20,7 +20,7 @@ import { documento, tabelaArtigos, tabelaDados, caixaMultibanco, botao, separado
 import { primeiroNome, letrasDe, saldada, temAlugueres } from './encomenda.js';
 import { pedirAoObjecto } from './objecto.js';
 import { siteUrl } from './catalogo.js';
-import { dataLonga, DESCONTO_SEMANA } from '../../src/scripts/regras.js';
+import { dataLonga, DESCONTO_SEMANA, textoDaPersonalizacao } from '../../src/scripts/regras.js';
 
 export const eur = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const dataPT = (iso) => {
@@ -46,11 +46,13 @@ const parteDe = (enc, l) => (enc.partes && enc.partes[l]) || {};
 
 /* ---------------------------------------------------------------- as peças comuns */
 
-/* As escolhas de uma linha: aluguer ou compra, a cor, o tamanho, o nome, o número. */
-export const opcoesDe = (l) => [l.modo === 'aluguer' ? 'Aluguer' : 'Compra', l.cor_nome, l.tamanho_nome, l.texto ? `«${l.texto}»` : null, l.digito !== null && l.digito !== undefined ? `n.º ${l.digito}` : null].filter(Boolean).join(' · ');
+/* As escolhas de uma linha: aluguer ou compra, a cor, o tamanho, o que se escreveu (a `personalizacao`, com o rótulo
+   de cada campo: «O nome «Amália» · O ano «2026»»; numa encomenda de antes, o texto), o número. */
+const escritoDe = (l) => (Array.isArray(l.personalizacao) && l.personalizacao.length ? textoDaPersonalizacao(l.personalizacao) : l.texto ? `«${l.texto}»` : null);
+export const opcoesDe = (l) => [l.modo === 'aluguer' ? 'Aluguer' : 'Compra', l.cor_nome, l.tamanho_nome, escritoDe(l), l.digito !== null && l.digito !== undefined ? `n.º ${l.digito}` : null].filter(Boolean).join(' · ');
 const linhaTexto = (l) => `  ${l.qtd} × ${l.nome} (${opcoesDe(l)}) — ${eur(l.total_cents)}`;
 
-const ROTULO_ENTREGA = { levantamento: 'Levantamento', entrega: 'Entrega e recolha', montagem: 'Entrega, montagem e recolha', transportadora: 'Envio pela transportadora' };
+const ROTULO_ENTREGA = { levantamento: 'Levantamento', entrega: 'Entrega e recolha', montagem: 'Entrega, montagem e recolha', transportadora: 'Envio pela transportadora', correio: 'Envio por correio' };
 
 /* Os totais como o site os mostra; a caução fica fora do total. */
 function totais(enc) {
@@ -110,6 +112,7 @@ export function entregaFrase(enc, cat = null) {
     return `Levantamento em ${local}${horario ? ` (${horario})` : ''}.`;
   }
   if (e.escolha === 'transportadora') return `Envio pela transportadora para ${moradaDe(e)}.`;
+  if (e.escolha === 'correio') return `Envio por correio para ${moradaDe(e)}.`;
   return `${e.escolha === 'montagem' ? 'Entrega, montagem e recolha' : 'Entrega e recolha'} em ${moradaDe(e)}.`;
 }
 
@@ -366,7 +369,7 @@ const AVISOS = {
     cliente: emailCliente(env, enc, {
       assunto: `A sua encomenda ${enc.encomenda} seguiu`,
       titulo: 'A sua encomenda seguiu',
-      frase: `A sua encomenda seguiu pela transportadora para ${moradaDe(enc.entrega || {})}.${nota ? ` ${nota}` : ''}`,
+      frase: `A sua encomenda seguiu ${(enc.entrega || {}).escolha === 'correio' ? 'pelo correio' : 'pela transportadora'} para ${moradaDe(enc.entrega || {})}.${nota ? ` ${nota}` : ''}`,
       comPagamento: false,
       comEntrega: false,
     }),
