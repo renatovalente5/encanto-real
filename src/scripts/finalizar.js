@@ -4,7 +4,7 @@
 // encomenda ao Worker (POST /checkout, docs/ENCOMENDAS.md §3): o carrinho esvazia-se e segue-se para a página de
 // pagamento (/pagar/) ou para o formulário do cartão.
 import { guardado, guardar, BASE, API, catalogo, ouvir, escreverTexto, escreverHtml } from './estado.js';
-import { calcular, euros, zonaDoCodigoPostal, validarCodigoPostal, dataLonga, dataCurta, janelaAluguer, cents, restoAte, primeiraDataPossivel, iso } from './regras.js';
+import { calcular, euros, zonaDoCodigoPostal, validarCodigoPostal, dataLonga, dataCurta, janelaAluguer, cents, restoAte, primeiraDataPossivel, iso, personalizacaoDe, textoDaPersonalizacao, faltaNaPersonalizacao } from './regras.js';
 import { escolherData } from './calendario.js';
 import { itens, festa, totaisHtml, cupaoParaOWorker, fraseDoCupao } from './carrinho.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
@@ -28,6 +28,7 @@ const eurosDe = (c) => euros((Number(c) || 0) / 100, { semCentimosRedondos: fals
 // muda (as peças, a festa, a entrega, o cupão, o sinal, o email); mudou, valem outra vez as contas daqui.
 let totaisDoServidor = null; // { chave, total_cents, agora_cents }
 let avisoDoTotal = false;
+let avisoDaPersonalizacao = false; // o aviso de cima é o de uma peça a que falta o que se escreve (validar)
 const chaveDasContas = (c) => JSON.stringify([c.itens, c.festa, c.entrega.escolha, c.entrega.codigoPostal, c.cupao, c.pagamento, c.cliente.email]);
 function totaisQueValem(r, ent, cat) {
   if (!totaisDoServidor) return null;
@@ -110,12 +111,29 @@ async function recalcular() {
   // o que aparece consoante o carrinho
   raiz.querySelectorAll('[data-so-aluguer]').forEach((el) => { el.hidden = !r.temAluguer; });
   raiz.querySelectorAll('[data-so-compra]').forEach((el) => { el.hidden = r.temAluguer; });
+  // só presentes personalizados: levanta-se, vai por correio (quando o dono lhe pôs o preço) ou pela transportadora; a
+  // entrega e a montagem são das festas
+  raiz.querySelectorAll('[data-so-festas]').forEach((el) => { el.hidden = r.soPersonalizados; });
+  // o envio por correio: só quando o calcular o oferece (o preço do dono, no catálogo, e só personalizados comprados)
+  raiz.querySelectorAll('[data-so-correio]').forEach((el) => { el.hidden = r.correio == null; });
+  if (r.correio != null) {
+    const ec = cat.entregas.envioCorreio;
+    escreverTexto(raiz.querySelector('[data-nome-correio]'), ec.nome || 'Envio por correio');
+    escreverTexto(raiz.querySelector('[data-nota-correio]'), `Para os personalizados.${typeof ec.gratisAcima === 'number' && ec.preco > 0 ? ` Grátis a partir de ${euros(ec.gratisAcima)}.` : ''}`);
+    escreverTexto(raiz.querySelector('[data-preco-correio]'), r.correio === 0 ? 'Grátis' : euros(r.correio));
+  }
+  // a escolhida deixou de se oferecer (o carrinho mudou): volta ao levantamento
+  const escolhida = form.querySelector('input[name="entrega"]:checked');
+  if (escolhida && escolhida.closest('label')?.hidden) {
+    form.querySelector('input[name="entrega"][value="levantamento"]').checked = true;
+    return recalcular();
+  }
   escreverTexto(raiz.querySelector('[data-n-pagamento]'), r.temAluguer ? '4' : '3');
   raiz.querySelector('[data-opcoes-sinal]').hidden = !r.sinalPossivel;
   if (!r.sinalPossivel && escolhido('pagamento') === 'sinal') form.querySelector('input[name="pagamento"][value="total"]').checked = true;
-  // a morada: para levar (entrega, montagem) e para enviar (transportadora, sem hora de entrega)
-  raiz.querySelector('[data-morada]').hidden = !['entrega', 'montagem', 'transportadora'].includes(ent.escolha);
-  raiz.querySelector('[data-janelas]').hidden = ent.escolha === 'transportadora';
+  // a morada: para levar (entrega, montagem) e para enviar (transportadora, correio: sem hora de entrega)
+  raiz.querySelector('[data-morada]').hidden = !['entrega', 'montagem', 'transportadora', 'correio'].includes(ent.escolha);
+  raiz.querySelector('[data-janelas]').hidden = ['transportadora', 'correio'].includes(ent.escolha);
   // zona
   const zonaEl = raiz.querySelector('[data-zona]');
   const cp = valor('codigo-postal');
@@ -134,11 +152,11 @@ async function recalcular() {
   escreverTexto(raiz.querySelector('[data-valor-total]'), euros(r.total, { semCentimosRedondos: false }));
   escreverTexto(raiz.querySelector('[data-valor-sinal]'), euros(Math.round((r.subtotalAluguer - r.desconto) * 50) / 100, { semCentimosRedondos: false }));
   // resumo
-  const entregaTexto = ent.escolha === 'levantamento' ? 'Levantamento' : ent.escolha === 'transportadora' ? 'Envio' : ent.montagem ? 'Entrega e montagem' : 'Entrega e recolha';
+  const entregaTexto = { levantamento: 'Levantamento', transportadora: 'Envio', correio: 'Envio por correio' }[ent.escolha] || (ent.montagem ? 'Entrega e montagem' : 'Entrega e recolha');
   const linhasHtml = r.linhas.map((l) => {
     const p = cat.porId[l.id];
     const corNome = p.combinacoes ? p.combinacoes.find((c) => c.id === l.cor)?.nome : (l.cor && l.cor !== 'base' ? cat.acabamentos[l.cor]?.nome : '');
-    return `<li class="mini-linha"><span class="mini-linha__imagem" style="--fundo:var(--azulejo-${p.fundo || 'areia'})"><img src="${srcDaPeca(p, l.cor, 480)}"${extraDaImagem(p)} alt="" width="56" height="70"><b>${l.qtd}</b></span><span><strong>${esc(p.nome)}</strong><small>${[l.modo === 'aluguer' ? 'Aluguer' : 'Compra', corNome, l.texto ? `«${esc(l.texto)}»` : '', l.digito != null && p.digitos ? `n.º ${l.digito}` : ''].filter(Boolean).join(' · ')}</small></span><span>${euros(l.total)}</span></li>`;
+    return `<li class="mini-linha"><span class="mini-linha__imagem" style="--fundo:var(--azulejo-${p.fundo || 'areia'})"><img src="${srcDaPeca(p, l.cor, 480)}"${extraDaImagem(p)} alt="" width="56" height="70"><b>${l.qtd}</b></span><span><strong>${esc(p.nome)}</strong><small>${[l.modo === 'aluguer' ? 'Aluguer' : 'Compra', corNome, l.digito != null && p.digitos ? `n.º ${l.digito}` : '', textoDaPersonalizacao(personalizacaoDe(p, l))].filter(Boolean).map(esc).join(' · ')}</small></span><span>${euros(l.total)}</span></li>`;
   }).join('');
   const cupaoHtml = `<form class="cupao cupao--compacto" data-cupao-finalizar><label for="cupao-f" class="so-leitor">Código de desconto</label><div class="cupao__campo"><input class="campo" id="cupao-f" placeholder="Código de desconto" autocomplete="off" autocapitalize="characters" value="${esc(guardado('cupao', '') || '')}"><button type="submit" class="botao botao--contorno">Aplicar</button></div>${fraseDoCupao(r, cat, { hoje: online ? hojeEmLisboa() : iso(new Date()) })}</form>`;
   // com o sinal: o que se paga agora e o resto, até `restoDiasAntes` dias antes da festa (restoAte, a regra do Worker)
@@ -212,11 +230,11 @@ function validar() {
   checar('telemovel', /^(\+351)?[29]\d{8}$/.test(tel), 'Escreva o telemóvel com 9 algarismos.');
   if (valor('nif')) checar('nif', nifValido(valor('nif')), /^\d{9}$/.test(valor('nif')) ? 'Este NIF não é válido. Confira-o, ou deixe em branco.' : 'O NIF tem 9 algarismos.');
   const ent = entregaAtual();
-  if (['entrega', 'montagem', 'transportadora'].includes(ent.escolha)) {
+  if (['entrega', 'montagem', 'transportadora', 'correio'].includes(ent.escolha)) {
     checar('morada', valor('morada').length >= 4, 'Escreva a morada.');
     const cp = valor('codigo-postal');
-    // a transportadora vai a todo o país; a entrega e a montagem, só às nossas zonas
-    const fora = ent.escolha !== 'transportadora' && ent.fora;
+    // a transportadora e o correio vão a todo o país; a entrega e a montagem, só às nossas zonas
+    const fora = ['entrega', 'montagem'].includes(ent.escolha) && ent.fora;
     checar('codigo-postal', validarCodigoPostal(cp) && !fora, validarCodigoPostal(cp) ? 'Fora das nossas zonas: escolha levantar em Esposende.' : 'O código postal tem este formato: 4740-000.');
     checar('localidade', valor('localidade').length >= 2, 'Escreva a localidade.');
   }
@@ -226,6 +244,10 @@ function validar() {
   if (!termos.checked) erros.push('termos');
   // a data da festa: falta, ou já passou o prazo para reservar (uma data escolhida há dias)
   if (ultimo?.r.temAluguer && (!festa() || festa() < primeiraDataPossivel(online ? hojeEmLisboa() : iso(new Date()), ultimo.cat?.entregas?.aluguer?.antecedenciaMinimaDias ?? 3))) erros.push('festa');
+  // uma peça personalizada sem o que se escreve (um carrinho de antes de a peça ter um campo novo): volta-se à ficha
+  const falta = ultimo ? ultimo.r.linhas.map((l) => faltaNaPersonalizacao(ultimo.cat.porId[l.id], l)).find(Boolean) : null;
+  if (falta) { erroGeral(falta.frase, [ligacaoAccao('Rever o carrinho', `${BASE}/carrinho/`)]); avisoDaPersonalizacao = true; erros.push('personalizacao'); }
+  else if (avisoDaPersonalizacao) { avisoDaPersonalizacao = false; erroGeral(null); }
   return erros;
 }
 
@@ -311,9 +333,10 @@ function novaTentativa() { try { sessionStorage.removeItem(SEMENTE); } catch { /
 // totais que o site mostrou, em cêntimos
 function corpoDoCheckout(r, ent, cat, { soDaqui = false } = {}) {
   const metodo = METODOS[escolhido('metodo')];
-  const comMorada = ['entrega', 'montagem', 'transportadora'].includes(ent.escolha);
+  const comMorada = ['entrega', 'montagem', 'transportadora', 'correio'].includes(ent.escolha);
   const corpo = {
-    itens: r.linhas.map((l) => ({ id: l.id, modo: l.modo, cor: l.cor ?? null, tamanho: l.tamanho ?? null, texto: l.texto ?? null, digito: l.digito ?? null, qtd: l.qtd })),
+    // (os campos a mais de uma peça personalizada só vão quando a linha os tem: { ano: '2026' })
+    itens: r.linhas.map((l) => ({ id: l.id, modo: l.modo, cor: l.cor ?? null, tamanho: l.tamanho ?? null, texto: l.texto ?? null, digito: l.digito ?? null, ...(l.extras && typeof l.extras === 'object' ? { extras: l.extras } : {}), qtd: l.qtd })),
     festa: r.temAluguer ? festa() : null,
     nomeFesta: r.temAluguer ? valor('nome-festa') || null : null,
     entrega: {
@@ -503,6 +526,7 @@ if (form) {
     const erros = validar();
     if (erros.length) {
       if (erros[0] === 'festa') { await abrirCalendario(null); return; }
+      if (erros[0] === 'personalizacao') { raiz.querySelector('[data-erro-accoes] a')?.focus(); return; }
       const alvo = erros[0] === 'termos' ? form.querySelector('[data-termos]') : form.elements[erros[0]];
       alvo?.focus();
       return;
@@ -518,7 +542,7 @@ if (form) {
       entrega: { escolha: ent.escolha, zona: ent.zona, morada: valor('morada'), cp: valor('codigo-postal'), localidade: valor('localidade'), janela: escolhido('janela') },
       festa: r.temAluguer ? { data: festa(), nome: valor('nome-festa') || null } : null,
       pagamento: { metodo, modo: escolhido('pagamento') || 'total', pago: r.aPagarAgora, falta: Math.round((r.total - r.aPagarAgora) * 100) / 100 },
-      linhas: r.linhas.map((l) => ({ ...l, img: srcDaPeca(cat.porId[l.id], l.cor, 480), nome: cat.porId[l.id].nome, corNome: cat.porId[l.id].combinacoes ? cat.porId[l.id].combinacoes.find((c) => c.id === l.cor)?.nome : cat.acabamentos[l.cor]?.nome || null })),
+      linhas: r.linhas.map((l) => ({ ...l, img: srcDaPeca(cat.porId[l.id], l.cor, 480), nome: cat.porId[l.id].nome, corNome: cat.porId[l.id].combinacoes ? cat.porId[l.id].combinacoes.find((c) => c.id === l.cor)?.nome : cat.acabamentos[l.cor]?.nome || null, personalizacao: personalizacaoDe(cat.porId[l.id], l) })),
       totais: { subtotal: r.subtotal, desconto: r.desconto, motivoDesconto: r.motivoDesconto, cupao: r.motivoDesconto === 'cupao' ? r.cupao?.codigo : null, envio: r.envio, caucao: r.caucao, total: r.total },
       notas: valor('notas') || null,
       estado: r.aPagarAgora < r.total ? 'sinal' : 'paga',

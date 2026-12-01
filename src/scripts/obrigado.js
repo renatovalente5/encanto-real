@@ -4,7 +4,7 @@
 // e a caução, que se paga na entrega. Ainda por pagar, segue para a /pagar/. Sem eles, a encomenda de
 // pré-visualização guardada neste browser, como sempre.
 import { guardado, BASE, API, catalogo } from './estado.js';
-import { euros, dataLonga, dataCurta, janelaAluguer, restoAte, deIso, DESCONTO_SEMANA } from './regras.js';
+import { euros, dataLonga, dataCurta, janelaAluguer, restoAte, deIso, DESCONTO_SEMANA, textoDaPersonalizacao } from './regras.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
 
 const raiz = document.querySelector('[data-obrigado]');
@@ -72,7 +72,7 @@ function pintarReal(enc, cat, ligacao) {
     paga: 'O pagamento está feito. A confirmação seguiu por email.',
     reservada: `O sinal${sinal ? ` de ${eurosDe(sinal.cents)}` : ''} está pago e a reserva está feita. A confirmação seguiu por email.`,
     pronta: 'A encomenda está pronta para levantar.',
-    enviada: 'A encomenda já seguiu pela transportadora.',
+    enviada: enc.entrega === 'correio' ? 'A encomenda já seguiu pelo correio.' : 'A encomenda já seguiu pela transportadora.',
     entregue: 'A encomenda foi entregue.',
     devolvida: 'As peças já voltaram. Obrigado pela festa!',
     expirou: 'O prazo para pagar acabou e nada foi cobrado.',
@@ -91,10 +91,12 @@ function pintarReal(enc, cat, ligacao) {
   // as linhas e as contas
   const linhas = (enc.linhas || []).map((l) => {
     const img = imagemDaLinha(l, cat);
-    const det = [l.modo === 'aluguer' ? 'Aluguer' : 'Compra', l.cor, l.tamanho, l.digito != null ? `n.º ${l.digito}` : '', l.texto ? `«${l.texto}»` : ''].filter(Boolean).map(esc).join(' · ');
+    // o que se escreveu, com o rótulo de cada campo (a `personalizacao` da encomenda; numa de antes, só o texto)
+    const escrito = Array.isArray(l.personalizacao) && l.personalizacao.length ? textoDaPersonalizacao(l.personalizacao) : l.texto ? `«${l.texto}»` : '';
+    const det = [l.modo === 'aluguer' ? 'Aluguer' : 'Compra', l.cor, l.tamanho, l.digito != null ? `n.º ${l.digito}` : '', escrito].filter(Boolean).map(esc).join(' · ');
     return `<li class="mini-linha"><span class="mini-linha__imagem"${img ? ` style="--fundo:var(--azulejo-${img.fundo})"` : ''}>${img ? `<img src="${img.src}"${img.extra} alt="" width="56" height="70">` : ''}<b>${Number(l.qtd) || 1}</b></span><span><strong>${esc(l.nome)}</strong><small>${det}</small></span><span>${eurosDe(l.total_cents)}</span></li>`;
   }).join('');
-  const entregaTexto = levantar ? 'Levantamento' : enc.entrega === 'transportadora' ? 'Envio' : enc.entrega === 'montagem' ? 'Entrega e montagem' : 'Entrega e recolha';
+  const entregaTexto = levantar ? 'Levantamento' : { transportadora: 'Envio', correio: 'Envio por correio' }[enc.entrega] || (enc.entrega === 'montagem' ? 'Entrega e montagem' : 'Entrega e recolha');
   const totais = [`<div><dt>Subtotal</dt><dd>${eurosDe(enc.subtotal_cents)}</dd></div>`];
   if (enc.desconto_cents > 0) totais.push(`<div class="totais__desconto"><dt>${enc.motivo_desconto === 'semana' ? `Festa em dia de semana (−${DESCONTO_SEMANA} %)` : enc.cupao ? `Cupão ${esc(enc.cupao)}` : 'Desconto'}</dt><dd>−${eurosDe(enc.desconto_cents)}</dd></div>`);
   totais.push(`<div><dt>${entregaTexto}</dt><dd>${enc.envio_cents > 0 ? eurosDe(enc.envio_cents) : 'Grátis'}</dd></div>`);
@@ -149,7 +151,7 @@ function encomendaDePreVisualizacao() {
       </div>
       <div class="obrigado__grelha">
         <section class="cartao-info"><h2>O que acontece agora</h2><ol class="passos-lista">${passos.map((p) => `<li>${p}</li>`).join('')}</ol></section>
-        <section class="cartao-info"><h2>${e.festa?.nome ? esc(e.festa.nome) : 'A sua encomenda'}</h2><ul class="mini-linhas">${e.linhas.map((l) => `<li class="mini-linha"><span class="mini-linha__imagem"><img src="${l.img || `${BASE}/media/produtos/${l.id}/principal-${l.cor || 'base'}-480.webp`}"${l.img && !l.img.includes('/media/produtos/') ? ' class="img-foto"' : ''} alt="" width="56" height="70"><b>${l.qtd}</b></span><span><strong>${esc(l.nome)}</strong><small>${l.modo === 'aluguer' ? 'Aluguer' : 'Compra'}${l.corNome ? ' · ' + esc(l.corNome) : ''}</small></span><span>${euros(l.total)}</span></li>`).join('')}</ul><p class="obrigado__total">Total <strong>${euros(e.totais.total, { semCentimosRedondos: false })}</strong></p></section>
+        <section class="cartao-info"><h2>${e.festa?.nome ? esc(e.festa.nome) : 'A sua encomenda'}</h2><ul class="mini-linhas">${e.linhas.map((l) => `<li class="mini-linha"><span class="mini-linha__imagem"><img src="${l.img || `${BASE}/media/produtos/${l.id}/principal-${l.cor || 'base'}-480.webp`}"${l.img && !l.img.includes('/media/produtos/') ? ' class="img-foto"' : ''} alt="" width="56" height="70"><b>${l.qtd}</b></span><span><strong>${esc(l.nome)}</strong><small>${[l.modo === 'aluguer' ? 'Aluguer' : 'Compra', l.corNome, textoDaPersonalizacao(l.personalizacao)].filter(Boolean).map(esc).join(' · ')}</small></span><span>${euros(l.total)}</span></li>`).join('')}</ul><p class="obrigado__total">Total <strong>${euros(e.totais.total, { semCentimosRedondos: false })}</strong></p></section>
       </div>
       ${sessao ? `<p class="obrigado__fim"><a class="botao botao--verde" href="${BASE}/conta/#encomendas">Ver na minha conta</a></p>`
         : `<section class="convite-conta"><h2>Guarde esta festa na sua conta</h2><p>Para acompanhar a encomenda, repetir a festa para o ano e ter 10 % na próxima.</p><a class="botao botao--verde" href="${BASE}/conta/criar/#da-encomenda">Criar conta</a></section>`}`;

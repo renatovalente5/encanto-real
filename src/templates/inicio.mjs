@@ -229,7 +229,7 @@ export function paginaInicio(ctx, variante = 'a', { proposta = false } = {}) {
   const pers = cats.find((c) => c.id === PERSONALIZADOS);
   const presentes = pers ? pecasPersonalizadas(produtos).slice(0, 8) : [];
   const corpo = h`${capa}
-${presentes.length ? fila(ctx, { id: 't-personalizados', titulo: pers.nome, frase: 'Presentes com o nome, o ano ou a frase que escolher.', mais: ['Ver todos', '/personalizados/'], produtos: presentes, linha: PERSONALIZADOS, classe: 'seccao--personalizados' }) : ''}
+${presentes.length ? fila(ctx, { id: 't-personalizados', titulo: pers.nome, frase: pers.frase, mais: ['Ver todos', '/personalizados/'], produtos: presentes, linha: PERSONALIZADOS, classe: 'seccao--personalizados' }) : ''}
 ${fila(ctx, { id: 't-mais', titulo: 'Os mais pedidos', mais: ['Ver tudo', '/loja/'], produtos: maisAlugados })}
 ${categorias(ctx)}
 ${montaTeu(ctx)}

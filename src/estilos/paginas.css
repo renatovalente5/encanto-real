@@ -157,6 +157,8 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 @media (max-width: 699px) { .grelha-produtos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; } }
 .loja__vazia, .vazio { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 48px 16px; }
 .loja__vazia .botao, .vazio .botao { margin-top: 12px; }
+/* a procura sem nada: as duas lojas, lado a lado (e uma por cima da outra num telemóvel estreito) */
+.loja__linhas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
 .vazio__icone { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--azulejo-rosa); color: #B4554F; margin-bottom: 6px; }
 .vazio__icone .icone { width: 32px; height: 32px; }
 .vazio--pequeno { padding: 28px 16px; border-radius: 20px; background: var(--branco); border: 1px solid var(--linha); }
@@ -293,6 +295,9 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .linha__corpo { display: grid; gap: 2px; align-content: start; min-width: 0; }
 .linha__nome { font-weight: 700; text-decoration: none; }
 .linha__opcoes, .linha__modo { font-size: 14px; color: var(--tinta-2); }
+/* uma peça personalizada a que falta o que se escreve (um carrinho de antes de um campo novo) */
+.linha__falta { font-size: 14px; font-weight: 600; color: var(--erro); }
+.linha__falta a { color: inherit; }
 .linha__modo--aluguer::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); margin-right: 6px; vertical-align: 1px; }
 .linha__modo--compra::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ouro-deco); margin-right: 6px; vertical-align: 1px; }
 .linha__fim { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
@@ -309,6 +314,7 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .carrinho__vazio { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 40px 12px; color: var(--tinta-2); }
 .carrinho__vazio strong { color: var(--tinta); }
 .carrinho__vazio .botao { margin-top: 12px; }
+.carrinho__linhas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; }
 .carrinho__seguro { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--tinta-2); }
 .carrinho__seguro .icone { width: 18px; height: 18px; color: var(--verde); }
 .totais { display: grid; gap: 8px; margin: 6px 0 4px; }
@@ -470,6 +476,11 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .pagar__copiar:hover { border-color: var(--verde); }
 .pagar__copiar .icone { width: 18px; height: 18px; }
 .pagar__nota { font-size: 15px; color: var(--tinta-2); }
+/* o que vai escrito nas peças personalizadas, para conferir antes de pagar */
+.pagar__personalizacao { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--linha); }
+.pagar__personalizacao ul { list-style: none; display: grid; gap: 8px; }
+.pagar__personalizacao li { display: grid; gap: 2px; font-size: 15px; }
+.pagar__personalizacao li span { color: var(--tinta-2); overflow-wrap: anywhere; }
 .pagar__escolha { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--linha); }
 .pagar__abrir { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--verde); font-weight: 600; font-size: 16px; text-align: left; }
 .pagar__abrir .icone { width: 22px; height: 22px; transition: rotate .2s; }

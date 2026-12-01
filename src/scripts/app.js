@@ -2,6 +2,7 @@
 // filas que deslizam, procura instantânea, menu da conta e as entradas ao descer.
 import { guardado, guardar, BASE, catalogo, aviso, ouvir } from './estado.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
+import { procurar } from './procurar.js';
 
 // ------------------------------------------------------------------------------------------- gavetas
 const gavetas = Object.fromEntries([...document.querySelectorAll('[data-gaveta]')].map((d) => [d.dataset.gaveta, d]));
@@ -117,19 +118,18 @@ for (const fila of document.querySelectorAll('[data-fila]')) {
 }
 
 // ------------------------------------------------------------------------------------------- procura instantânea
-const normalizar = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// nas duas linhas da loja (procurar.js); «Ver todos os resultados» é a página /procurar/, com as Festas e os Personalizados
 for (const form of document.querySelectorAll('[data-procura]')) {
   const campo = form.querySelector('input[type="search"]');
   const caixa = form.querySelector('[data-resultados]');
   let lista = null;
   const mostrar = async () => {
-    const q = normalizar(campo.value.trim());
-    if (q.length < 2) { caixa.hidden = true; return; }
+    if (campo.value.trim().length < 2) { caixa.hidden = true; return; }
     const cat = await catalogo();
-    lista = cat.produtos.filter((p) => normalizar(`${p.nome} ${p.resumo} ${p.categoriaNome} ${(p.ocasioesNomes || []).join(' ')}`).includes(q)).slice(0, 6);
+    lista = procurar(cat, campo.value).slice(0, 6);
     caixa.innerHTML = lista.length
-      ? lista.map((p) => `<a class="procura__item" href="${BASE}/loja/${p.id}/"><img src="${srcDaPeca(p, p.cor, 480)}"${extraDaImagem(p)} alt="" style="--fundo:var(--azulejo-${p.fundo || 'areia'})" loading="lazy"><span><strong>${p.nome}</strong><small>${p.categoriaNome}</small></span><span>${p.precoTexto}</span></a>`).join('') + `<a class="procura__todos" href="${BASE}/loja/?q=${encodeURIComponent(campo.value.trim())}">Ver todos os resultados</a>`
-      : `<p class="procura__nada">Nada com «${campo.value.trim().replace(/[<>&]/g, '')}». Experimente «arco», «cilindro» ou «número».</p>`;
+      ? lista.map((p) => `<a class="procura__item" href="${BASE}/loja/${p.id}/"><img src="${srcDaPeca(p, p.cor, 480)}"${extraDaImagem(p)} alt="" style="--fundo:var(--azulejo-${p.fundo || 'areia'})" loading="lazy"><span><strong>${p.nome}</strong><small>${p.categoriaNome}</small></span><span>${p.precoTexto}</span></a>`).join('') + `<a class="procura__todos" href="${BASE}/procurar/?q=${encodeURIComponent(campo.value.trim())}">Ver todos os resultados</a>`
+      : `<p class="procura__nada">Nada com «${campo.value.trim().replace(/[<>&]/g, '')}». Experimente «arco», «cilindro» ou «nome».</p>`;
     caixa.hidden = false;
   };
   campo.addEventListener('input', mostrar);

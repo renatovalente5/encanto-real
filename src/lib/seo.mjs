@@ -9,7 +9,7 @@
 // - o título do início é «Marca — o que faz, onde».
 // O scripts/testar.mjs confere tudo isto no _site construído.
 import { execFileSync } from 'node:child_process';
-import { euros, precoDesde, podeAlugar, podeComprar } from '../scripts/regras.js';
+import { euros, precoDesde, podeAlugar, podeComprar, correioLigado } from '../scripts/regras.js';
 import { eDosPersonalizados } from '../scripts/linhas.js';
 
 /* A chave do IndexNow (22 nov 2026): avisa o Bing e quem partilha a rede (Yandex, Seznam, Naver) das páginas que
@@ -24,7 +24,7 @@ export const CATEGORIAS = {
   'arcos-e-paineis': 'Arcos e painéis para festas: aluguer e venda',
   'cilindros-e-mesas': 'Cilindros e mesas para festas: aluguer e venda',
   'figuras-e-letras': 'Figuras, letras e números em MDF para festas',
-  personalizados: 'Personalizados: presentes com nome, ano ou frase',
+  personalizados: 'Presentes personalizados com nome',
   cenarios: 'Cenários de festa completos: aluguer e venda',
 };
 
@@ -164,8 +164,9 @@ export function ldPeca(site, entregas, prod, cat, imagens) {
   const url = `${site.url}/loja/${prod.id}/`;
   const pv = precoDesde(prod, 'compra');
   if (pv == null) return null;
-  // os Personalizados são peças pequenas: vão por correio (entregas.envioCorreio); as outras, pela transportadora
-  const envio = (eDosPersonalizados(prod) && entregas?.envioCorreio) || entregas?.envioCompra;
+  // os Personalizados são peças pequenas: vão por correio quando o dono lhe pôs o preço (entregas.envioCorreio); senão,
+  // e as outras, pela transportadora
+  const envio = (eDosPersonalizados(prod) && correioLigado(entregas) && entregas.envioCorreio) || entregas?.envioCompra;
   const portes = typeof envio?.preco === 'number' && pv != null ? (typeof envio.gratisAcima === 'number' && pv >= envio.gratisAcima ? 0 : envio.preco) : null;
   return {
     '@type': 'Product', '@id': `${url}#peca`, name: prod.nome, description: descricaoDaPeca(prod, Infinity), sku: prod.id,

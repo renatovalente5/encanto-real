@@ -71,8 +71,9 @@ function paginaFinalizar(ctx) {
         <h2 class="passo__titulo" id="p2"><span>2</span>Entrega</h2>
         <div class="opcoes-entrega" role="radiogroup" aria-labelledby="p2">
           <label class="opcao-cartao"><input type="radio" name="entrega" value="levantamento" checked><span class="opcao-cartao__corpo">${icone('casa')}<span><strong>Levantar em ${site.localidade}</strong><small>Com hora marcada. Ajudamos a carregar.</small></span><em>Grátis</em></span></label>
-          <label class="opcao-cartao"><input type="radio" name="entrega" value="entrega"><span class="opcao-cartao__corpo">${icone('camiao')}<span><strong>Entrega e recolha</strong><small>Levamos na véspera e vamos buscar depois.</small></span><em data-preco-entrega>desde ${euros(Math.min(...entregas.zonas.map((z) => z.preco)))}</em></span></label>
-          <label class="opcao-cartao"><input type="radio" name="entrega" value="montagem"><span class="opcao-cartao__corpo">${icone('festa')}<span><strong>Entrega, montagem e recolha</strong><small>Deixamos tudo montado no sítio da festa.</small></span><em data-preco-montagem>+ ${euros(entregas.montagem)}</em></span></label>
+          <label class="opcao-cartao" data-so-festas><input type="radio" name="entrega" value="entrega"><span class="opcao-cartao__corpo">${icone('camiao')}<span><strong>Entrega e recolha</strong><small>Levamos na véspera e vamos buscar depois.</small></span><em data-preco-entrega>desde ${euros(Math.min(...entregas.zonas.map((z) => z.preco)))}</em></span></label>
+          <label class="opcao-cartao" data-so-festas><input type="radio" name="entrega" value="montagem"><span class="opcao-cartao__corpo">${icone('festa')}<span><strong>Entrega, montagem e recolha</strong><small>Deixamos tudo montado no sítio da festa.</small></span><em data-preco-montagem>+ ${euros(entregas.montagem)}</em></span></label>
+          <label class="opcao-cartao" data-so-correio hidden><input type="radio" name="entrega" value="correio"><span class="opcao-cartao__corpo">${icone('presente')}<span><strong data-nome-correio>Envio por correio</strong><small data-nota-correio>Para os personalizados.</small></span><em data-preco-correio></em></span></label>
           <label class="opcao-cartao" data-so-compra hidden><input type="radio" name="entrega" value="transportadora"><span class="opcao-cartao__corpo">${icone('pacote')}<span><strong>Envio por transportadora</strong><small>Só para peças compradas. Grátis a partir de ${euros(entregas.envioCompra.gratisAcima)}.</small></span><em>${euros(entregas.envioCompra.preco)}</em></span></label>
         </div>
         <p class="campo-erro" id="entrega-erro" hidden></p>
@@ -172,6 +173,10 @@ function paginaPagar(ctx) {
       </dl>
     </div>
     <p class="pagar__nota" data-pagar-nota hidden></p>
+    <section class="pagar__personalizacao" data-pagar-personalizacao aria-labelledby="pagar-personalizacao-titulo" hidden>
+      <h2 class="pagar__subtitulo" id="pagar-personalizacao-titulo">O que vai escrito</h2>
+      <ul data-pagar-personalizacao-lista></ul>
+    </section>
     <section class="pagar__escolha" data-pagar-escolha hidden>
       <button type="button" class="pagar__abrir" data-pagar-abrir aria-expanded="false" aria-controls="pagar-form"><span data-pagar-abrir-texto>Pagar de outra forma</span>${icone('chevronBaixo')}</button>
       <h2 class="pagar__subtitulo" data-pagar-escolha-titulo hidden>Pagar de outra forma</h2>

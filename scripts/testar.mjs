@@ -10,12 +10,15 @@
 //   artigos com o JPEG 1200×630 deles;
 // - os dados estruturados das peças: cada peça que se compra tem o Product, com o preço do Offer que a ficha mostra;
 //   as só de aluguer não o têm;
-// - robots.txt aberto e a chave do IndexNow publicada.
+// - robots.txt aberto e a chave do IndexNow publicada;
+// - os reencaminhamentos (a /loja/personalizados/ de antes → /personalizados/): os da lista, nem mais nem menos, cada
+//   um fora do Google e do mapa, com o canónico, o refresh e a ligação do destino (que existe) e o fragmento.
 import { readFile, readdir } from 'node:fs/promises';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INDEXNOW } from '../src/lib/seo.mjs';
+import { REENCAMINHAMENTOS } from '../src/templates/loja.mjs';
 import { euros, precoDesde } from '../src/scripts/regras.js';
 
 const RAIZ = resolve(fileURLToPath(import.meta.url), '../..');
@@ -72,7 +75,7 @@ for (const e of entradas) {
   else if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/.test(e.data)) falha(`data do mapa estranha em ${e.caminho}: ${e.data}`);
 }
 // a regra de 13 nov 2026: as legais, as de política e as de utilidade ficam fora; as de destino ficam dentro
-const FORA = ['/termos/', '/privacidade/', '/ajuda/litigios/', '/ajuda/entregas/', '/carrinho/', '/finalizar/', '/pagar/', '/obrigado/', '/favoritos/', '/conta/', '/conta/entrar/', '/conta/criar/', '/conta/recuperar/', '/propostas/a/', '/propostas/b/', '/propostas/c/', '/404.html'];
+const FORA = ['/termos/', '/privacidade/', '/ajuda/litigios/', '/ajuda/entregas/', '/carrinho/', '/finalizar/', '/pagar/', '/obrigado/', '/favoritos/', '/conta/', '/conta/entrar/', '/conta/criar/', '/conta/recuperar/', '/procurar/', '/propostas/a/', '/propostas/b/', '/propostas/c/', '/404.html', ...Object.keys(REENCAMINHAMENTOS)];
 for (const c of FORA) if (noMapa.has(c)) falha(`fora do Google mas no mapa: ${c}`);
 const conteudo = (pasta) => {
   const d = join(RAIZ, 'content', pasta);
@@ -89,15 +92,29 @@ for (const c of DESTINO) if (!noMapa.has(c)) falha(`página de destino fora do m
 // ── cada página ─────────────────────────────────────────────────────────────
 const titulos = new Map(), descricoes = new Map();
 const comProduct = new Set();
+const reencaminhamentos = new Set();
 let n = 0;
 for await (const f of paginasHtml(SITE)) {
-  n++;
   const s = await readFile(f, 'utf8');
   const caminho = '/' + f.slice(SITE.length + 1).replace(/index\.html$/, '');
   const titulo = um(s, /<title>([^<]*)<\/title>/g).map(dec);
   const descricao = um(s, /<meta name="description" content="([^"]*)"/g).map(dec);
   const robots = um(s, /<meta name="robots" content="([^"]*)"/g)[0] || '';
   const canonico = um(s, /<link rel="canonical" href="([^"]*)"/g);
+  // um reencaminhamento reconhece-se pela marca (nunca pelo que lhe falta): só o destino conta
+  if (s.includes('<meta name="generator" content="redirect-stub">')) {
+    reencaminhamentos.add(caminho);
+    const destino = REENCAMINHAMENTOS[caminho]?.para;
+    if (!destino) { falha(`${caminho}: reencaminhamento que não está na lista`); continue; }
+    if (!/noindex/.test(robots)) falha(`${caminho}: reencaminhamento sem noindex`);
+    if (noMapa.has(caminho)) falha(`${caminho}: reencaminhamento no mapa`);
+    if (canonico.length !== 1 || canonico[0] !== URL0 + destino) falha(`${caminho}: o canónico do reencaminhamento não é o destino (${canonico.join(' ')})`);
+    if (!s.includes(`<meta http-equiv="refresh" content="0; url=${destino}">`) || !s.includes(`href="${destino}"`)) falha(`${caminho}: o refresh ou a ligação não vão para ${destino}`);
+    if (!/location\.replace\(.*\blocation\.hash\)/.test(s)) falha(`${caminho}: o reencaminhamento perde o fragmento`);
+    if (!existsSync(join(SITE, destino, 'index.html'))) falha(`${caminho}: o destino ${destino} não existe`);
+    continue;
+  }
+  n++;
   const h1 = (s.match(/<h1[\s>]/g) || []).length;
   if (titulo.length !== 1) falha(`${caminho}: ${titulo.length} títulos`);
   if (descricao.length !== 1) falha(`${caminho}: ${descricao.length} descrições`);
@@ -165,11 +182,14 @@ for (const p of catalogo.produtos) {
 for (const [t, cs] of titulos) if (cs.length > 1) falha(`título repetido «${t}»: ${cs.join(' ')}`);
 for (const [d, cs] of descricoes) if (cs.length > 1) falha(`descrição repetida «${d.slice(0, 50)}…»: ${cs.join(' ')}`);
 
+// os reencaminhamentos: os da lista, nem mais nem menos
+for (const c of Object.keys(REENCAMINHAMENTOS)) if (!reencaminhamentos.has(c)) falha(`falta o reencaminhamento ${c} → ${REENCAMINHAMENTOS[c].para}`);
+
 // ── robots.txt e IndexNow ───────────────────────────────────────────────────
 const robotsTxt = await readFile(join(SITE, 'robots.txt'), 'utf8');
 if (!/^User-agent: \*\nAllow: \/\n/.test(robotsTxt)) falha('robots.txt tem de estar aberto (o noindex é que fecha a pré-visualização)');
 if (!preVisualizacao && !robotsTxt.includes(`Sitemap: ${URL0}/sitemap.xml`)) falha('robots.txt sem o mapa do site');
 if (!existsSync(join(SITE, `${INDEXNOW}.txt`)) || readFileSync(join(SITE, `${INDEXNOW}.txt`), 'utf8').trim() !== INDEXNOW) falha('a chave do IndexNow não está publicada');
 
-console.log(`${n} páginas, ${entradas.length} no mapa: ${falhas} falhas, ${avisos} avisos (${preVisualizacao ? 'pré-visualização' : 'loja aberta'})`);
+console.log(`${n} páginas e ${reencaminhamentos.size} ${reencaminhamentos.size === 1 ? 'reencaminhamento' : 'reencaminhamentos'}, ${entradas.length} no mapa: ${falhas} falhas, ${avisos} avisos (${preVisualizacao ? 'pré-visualização' : 'loja aberta'})`);
 process.exitCode = falhas ? 1 : 0;

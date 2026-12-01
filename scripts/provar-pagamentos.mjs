@@ -14,7 +14,12 @@
 //   cupão), 429, sem rede e 503 (o mesmo «pedido» ao repetir);
 // - expirou, anulada, recusado no MB WAY, o tempo do MB WAY acabado, uma encomenda que não existe;
 // - a ocupação a sério na ficha e na loja (e sem ela, nada bloqueia);
-// - a pré-visualização: o «Pagar» abre a janela de sempre e nada vai ao Worker.
+// - a pré-visualização: o «Pagar» abre a janela de sempre e nada vai ao Worker;
+// - os Personalizados (docs/PERSONALIZADOS.md): a ficha do enfeite (só «Comprar», o nome e o ano, obrigatórios e o ano
+//   só com algarismos) → o carrinho com os extras → o finalizar sem entrega nem montagem → o POST /checkout com os
+//   `extras` → a /pagar/ com o que vai escrito → a /obrigado/; o envio por correio quando o catálogo tem o preço (e
+//   que sai, e a escolha volta ao levantamento, quando entra uma peça de festa); a procura nas duas linhas
+//   (/procurar/), o carrinho vazio com as duas lojas e a /loja/personalizados/ de antes (com o #tema).
 // Em cada página: sem transbordo horizontal e sem erros na consola (os «Failed to load resource» dos erros que este
 // Worker de faz-de-conta dá de propósito não contam). No Chromium, o CLS da /pagar/.
 // As capturas dos estados da /pagar/ a 390 px vão para --capturas (por omissão .cache/provas-pagamentos).
@@ -87,7 +92,23 @@ const pagaT = (m = 'MBWAY') => vista('paga', { partes: [{ parte: 'T', cents: 450
 const sinalPendente = (pg) => vista('pendente', { partes: [{ parte: 'S', cents: 2250, paga: false, pagamento: pg }, { parte: 'R', cents: 2250, paga: false, ate: ATE, pagamento: null }], a_pagar: { parte: 'S', cents: 2250 } });
 const reservada = (pgResto = null) => vista('reservada', { partes: [{ parte: 'S', cents: 2250, paga: true, pagamento: pago('MB') }, { parte: 'R', cents: 2250, paga: false, ate: ATE, pagamento: pgResto }], a_pagar: { parte: 'R', cents: 2250, ate: ATE } });
 const tudoPago = () => vista('paga', { partes: [{ parte: 'S', cents: 2250, paga: true, pagamento: pago('MB') }, { parte: 'R', cents: 2250, paga: true, ate: ATE, pagamento: pago('MBWAY') }] });
+// um personalizado comprado: o enfeite com o nome e o ano (a `personalizacao` da linha), sem festa, pela transportadora
+// ou pelo correio
+const PERS = { id: 'enfeite-primeiro-natal', modo: 'compra', cor: 'branco', tamanho: null, digito: null, texto: 'Amália', extras: { ano: '2025' }, qtd: 1 };
+const PERS_CORPO = { id: 'enfeite-primeiro-natal', modo: 'compra', cor: 'branco', tamanho: null, texto: 'Amália', digito: null, extras: { ano: '2025' }, qtd: 1 };
+const PERSONALIZACAO = [{ rotulo: 'O nome', valor: 'Amália' }, { rotulo: 'O ano', valor: '2025' }];
+function vistaPers(estado, { entrega = 'transportadora', envio = 1900, pg = null } = {}) {
+  const total = 900 + envio;
+  return {
+    encomenda: E, estado, criada_em: new Date().toISOString(), festa: null, entrega,
+    linhas: [{ id: 'enfeite-primeiro-natal', cor_id: 'branco', nome: 'Enfeite do Primeiro Natal', modo: 'compra', qtd: 1, cor: 'Branco', tamanho: null, digito: null, texto: 'Amália', personalizacao: PERSONALIZACAO, total_cents: 900 }],
+    subtotal_cents: 900, desconto_cents: 0, envio_cents: envio, caucao_cents: 0, total_cents: total,
+    partes: [{ parte: 'T', cents: total, paga: estado !== 'pendente', pagamento: estado === 'pendente' ? pg : pago('MBWAY') }],
+    a_pagar: estado === 'pendente' ? { parte: 'T', cents: total } : null, cliente: { nome: 'Ana' },
+  };
+}
 const ESTADOS = {
+  'pers-mbway': () => vistaPers('pendente', { pg: pgMbway() }), 'pers-paga': () => vistaPers('paga'),
   mbway: () => pendenteT(pgMbway()), mb: () => pendenteT(pgMb()), cartao: () => pendenteT(pgCartao()), paga: () => pagaT(),
   'sinal-mb': () => sinalPendente(pgMb()), reservada: () => reservada(), 'resto-mbway': () => reservada(pgMbway()), 'tudo-pago': () => tudoPago(),
   expirou: () => vista('expirou', { partes: [{ parte: 'T', cents: 4500, paga: false, pagamento: { ...pgMb(), pode_pedir: false } }] }),
@@ -593,6 +614,150 @@ const CENARIOS = [
     await page.goto(`${ORIGEM}/loja/arco-triplo-real/`);
     prova(await esperar(page, () => document.querySelector('[data-disponibilidade]')?.textContent === 'Confirmamos se está livre quando pagar.'), `sem a ocupação, não bloqueia (${await texto(page, '[data-disponibilidade]')})`);
     prova(!(await page.isDisabled('[data-botao-juntar]')), 'sem a ocupação, reserva-se na mesma');
+  }],
+
+  ['Personalizado: a ficha, o carrinho, o finalizar (os extras no POST /checkout), a /pagar/ e a /obrigado/', async ({ page, w, captura }) => {
+    await semear(page, { carrinho: [], festa: null });
+    await page.goto(`${ORIGEM}/loja/enfeite-primeiro-natal/`);
+    prova(await page.evaluate(() => !document.querySelector('input[name="modo"][value="aluguer"]') && !document.querySelector('[data-abrir-calendario]')), 'um personalizado: sem aluguer nem data da festa');
+    prova((await texto(page, 'label[for="texto-nome"]')).startsWith('O nome') && (await texto(page, 'label[for="extra-ano"]')) === 'O ano', 'os rótulos dos dois campos');
+    const linhaEnvio = await texto(page, '.ficha__linhas li');
+    prova(linhaEnvio === 'Levantamento grátis em Esposende, ou envio pela transportadora. Preços', `a linha do envio, sem preço inventado (${linhaEnvio})`);
+    // o ano é obrigatório e só de algarismos
+    await page.fill('#texto-nome', 'Amália');
+    await page.fill('#extra-ano', '');
+    await page.click('[data-botao-juntar]');
+    prova(await esperar(page, () => document.querySelector('[data-erro]')?.textContent === 'Escreva o ano que quer na peça.' && document.activeElement?.id === 'extra-ano'), `o ano em falta (${await texto(page, '[data-erro]')})`);
+    await page.fill('#extra-ano', '2O25');
+    await page.click('[data-botao-juntar]');
+    prova(await esperar(page, () => document.querySelector('[data-erro]')?.textContent === 'Escreva o ano só com algarismos.'), `o ano com uma letra (${await texto(page, '[data-erro]')})`);
+    await page.fill('#extra-ano', '2025');
+    await page.click('[data-botao-juntar]');
+    prova(await esperar(page, () => JSON.parse(localStorage.getItem('er:carrinho') || '[]').length === 1), 'juntou-se ao carrinho');
+    const carrinho = await page.evaluate(() => JSON.parse(localStorage.getItem('er:carrinho')));
+    prova(isDeepStrictEqual(carrinho, [PERS]), `a linha do carrinho com o ano nos extras (${JSON.stringify(carrinho)})`);
+    await page.goto(`${ORIGEM}/carrinho/`);
+    prova(await esperar(page, () => document.querySelector('[data-carrinho-pagina] .linha__opcoes')?.textContent === 'Branco · O nome «Amália» · O ano «2025»'), `o carrinho mostra o que vai escrito (${await texto(page, '[data-carrinho-pagina] .linha__opcoes')})`);
+    prova((await texto(page, '[data-carrinho-pagina] .totais__nota')) === 'O envio escolhe-se no passo seguinte. Levantar em Esposende é grátis.', 'a nota do envio, sem o código postal');
+    await semTransbordo(page, '/carrinho/ (personalizado)');
+    await page.goto(`${ORIGEM}/finalizar/`);
+    prova(await esperar(page, () => /^Pagar \d/.test(document.querySelector('[data-pagar]')?.textContent || '')), 'o finalizar ficou pronto');
+    const opcoes = await page.evaluate(() => [...document.querySelectorAll('input[name="entrega"]')].filter((i) => !i.closest('label').hidden).map((i) => i.value));
+    prova(isDeepStrictEqual(opcoes, ['levantamento', 'transportadora']), `só personalizados, com o correio desligado: levantar ou a transportadora (${opcoes})`);
+    prova(await page.isHidden('[data-so-aluguer]'), 'sem a data da festa');
+    prova((await texto(page, '[data-resumo-finalizar] .mini-linha small')) === 'Compra · Branco · O nome «Amália» · O ano «2025»', `o resumo mostra o que vai escrito (${await texto(page, '[data-resumo-finalizar] .mini-linha small')})`);
+    await page.fill('#email', 'ana@gmail.com');
+    await page.fill('#nome', 'Ana Silva');
+    await page.fill('#telemovel', '912345678');
+    await page.check('input[name="entrega"][value="transportadora"]');
+    await page.fill('#morada', 'Rua do Sol, 3');
+    await page.fill('#codigo-postal', '1000-001');
+    await page.fill('#localidade', 'Lisboa');
+    await page.check('input[name="metodo"][value="mbway"]');
+    await page.fill('#telemovel-mbway', '912 345 678');
+    await page.check('[data-termos]');
+    const r = calcular([PERS], { produtosPorId: cat.porId, entregas: cat.entregas, cupoes: cat.cupoes, entrega: { modo: 'transportadora' }, hoje: HOJE });
+    prova(r.total === 28 && (await texto(page, '[data-pagar]')) === 'Pagar 28,00 €', `9 € e a transportadora (${await texto(page, '[data-pagar]')})`);
+    await semTransbordo(page, '/finalizar/ (personalizado)');
+    w.estado = 'pers-mbway';
+    await page.click('[data-pagar]');
+    await page.waitForURL(`**/pagar/?e=${E}&c=${C}`, { timeout: 10000 });
+    conferirCorpo(ultimo(w, '/checkout').corpo, {
+      itens: [PERS_CORPO], festa: null, nomeFesta: null,
+      entrega: { escolha: 'transportadora', morada: 'Rua do Sol, 3', codigoPostal: '1000-001', localidade: 'Lisboa', janela: null },
+      cliente: { nome: 'Ana Silva', email: 'ana@gmail.com', telefone: '912345678', nif: null },
+      notas: null, cupao: null, pagamento: 'total', metodo: 'MBWAY', telemovel: '912345678', termos: true, total_cents: 2800, agora_cents: 2800,
+    }, 'personalizado');
+    prova(await esperarTitulo(page, 'Aceite o pagamento no MB WAY'), `à espera do MB WAY (${await h1(page)})`);
+    prova(await esperar(page, () => !document.querySelector('[data-pagar-personalizacao]').hidden), 'a /pagar/ mostra o que vai escrito');
+    const escrito = await page.evaluate(() => [...document.querySelectorAll('[data-pagar-personalizacao] li')].map((li) => [li.querySelector('strong').textContent, li.querySelector('span').textContent]));
+    prova(isDeepStrictEqual(escrito, [['Enfeite do Primeiro Natal', 'O nome «Amália» · O ano «2025»']]), `o que vai escrito, na /pagar/ (${JSON.stringify(escrito)})`);
+    await captura('pagar-personalizado');
+    await semTransbordo(page, '/pagar/ (personalizado)');
+    w.estado = 'pers-paga';
+    prova(await esperarTitulo(page, 'Está tudo pago', 5000), `pago (${await h1(page)})`);
+    prova(await page.isVisible('[data-pagar-personalizacao]'), 'pago: o que vai escrito continua à vista');
+    await page.click('[data-pagar-seguir]');
+    await page.waitForURL(`**/obrigado/?e=${E}&c=${C}`);
+    prova(await esperarTitulo(page, 'Obrigado, Ana!'), `a /obrigado/ (${await h1(page)})`);
+    prova((await texto(page, '.mini-linha small')) === 'Compra · Branco · O nome «Amália» · O ano «2025»', `a /obrigado/ mostra o que vai escrito (${await texto(page, '.mini-linha small')})`);
+    prova(!(await page.$('.festa-datas')) && (await texto(page, '.passos-lista')).includes('As peças compradas começam a ser feitas'), 'sem datas de festa; as peças fazem-se por encomenda');
+    await captura('obrigado-personalizado', '[data-obrigado]');
+    await semTransbordo(page, '/obrigado/ (personalizado)');
+  }],
+
+  ['Personalizado por correio (o preço no catálogo): a opção, a morada, o total, o POST /checkout; sai com uma peça de festa', async ({ page, ctx, w }) => {
+    const comCorreio = structuredClone(cat);
+    delete comCorreio.porId;
+    comCorreio.entregas.envioCorreio = { nome: 'Envio por correio', preco: 4.5, gratisAcima: 60 };
+    await ctx.route(/\/assets\/catalogo\.json/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(comCorreio) }));
+    await semear(page, { carrinho: [PERS], festa: null });
+    await page.goto(`${ORIGEM}/finalizar/`);
+    prova(await esperar(page, () => /^Pagar \d/.test(document.querySelector('[data-pagar]')?.textContent || '')), 'o finalizar ficou pronto');
+    const visiveis = () => page.evaluate(() => [...document.querySelectorAll('input[name="entrega"]')].filter((i) => !i.closest('label').hidden).map((i) => i.value));
+    prova(isDeepStrictEqual(await visiveis(), ['levantamento', 'correio', 'transportadora']), `o correio entre o levantamento e a transportadora (${await visiveis()})`);
+    const opcao = await junto(page, 'label[data-so-correio]');
+    prova(opcao === sem('Envio por correio Para os personalizados. Grátis a partir de 60 €. 4,50 €'), `a opção do correio (${opcao})`);
+    await page.check('input[name="entrega"][value="correio"]');
+    prova(await page.isVisible('#morada') && await page.isHidden('[data-janelas]'), 'o correio pede a morada, sem a hora de entrega');
+    await page.fill('#email', 'ana@gmail.com');
+    await page.fill('#nome', 'Ana Silva');
+    await page.fill('#telemovel', '912345678');
+    await page.fill('#morada', 'Rua do Sol, 3');
+    await page.fill('#codigo-postal', '1000-001');
+    await page.fill('#localidade', 'Lisboa');
+    prova(await esperar(page, () => document.querySelector('[data-pagar]').textContent === 'Pagar 13,50 €'), `9 € e o correio (${await texto(page, '[data-pagar]')})`);
+    prova((await junto(page, '[data-resumo-finalizar] .totais > div:nth-child(2)')) === sem('Envio por correio 4,50 €'), `o correio no resumo (${await texto(page, '[data-resumo-finalizar] .totais > div:nth-child(2)')})`);
+    await semTransbordo(page, '/finalizar/ (correio)');
+    // entra uma peça de festa (outro separador): o correio sai, a escolha volta ao levantamento, a entrega volta
+    const mudarCarrinho = (lista) => page.evaluate((l) => { localStorage.setItem('er:carrinho', JSON.stringify(l)); dispatchEvent(new StorageEvent('storage', { key: 'er:carrinho' })); }, lista);
+    await mudarCarrinho([PERS, { id: 'boleira', modo: 'compra', cor: 'branco', tamanho: null, texto: null, digito: null, qtd: 1 }]);
+    prova(await esperar(page, () => document.querySelector('label[data-so-correio]').hidden && document.querySelector('input[name="entrega"]:checked')?.value === 'levantamento'), `com uma peça de festa, o correio sai e volta o levantamento (${await visiveis()})`);
+    prova(isDeepStrictEqual(await visiveis(), ['levantamento', 'entrega', 'montagem', 'transportadora']), `e a entrega volta (${await visiveis()})`);
+    await mudarCarrinho([PERS]);
+    prova(await esperar(page, () => !document.querySelector('label[data-so-correio]').hidden), 'só personalizados outra vez: o correio volta');
+    await page.check('input[name="entrega"][value="correio"]');
+    await page.check('input[name="metodo"][value="multibanco"]');
+    await page.check('[data-termos]');
+    w.estado = 'pers-mbway';
+    await page.click('[data-pagar]');
+    await page.waitForURL(`**/pagar/?e=${E}&c=${C}`, { timeout: 10000 });
+    conferirCorpo(ultimo(w, '/checkout').corpo, {
+      itens: [PERS_CORPO], festa: null, nomeFesta: null,
+      entrega: { escolha: 'correio', morada: 'Rua do Sol, 3', codigoPostal: '1000-001', localidade: 'Lisboa', janela: null },
+      cliente: { nome: 'Ana Silva', email: 'ana@gmail.com', telefone: '912345678', nif: null },
+      notas: null, cupao: null, pagamento: 'total', metodo: 'MB', telemovel: null, termos: true, total_cents: 1350, agora_cents: 1350,
+    }, 'correio');
+  }],
+
+  ['A procura nas duas linhas, o carrinho vazio e a /loja/personalizados/ de antes', async ({ page, cfg }) => {
+    await semear(page, { carrinho: [], festa: null });
+    await page.goto(`${ORIGEM}/carrinho/`);
+    prova(await esperar(page, () => document.querySelector('[data-carrinho-pagina] .carrinho__vazio')), 'o carrinho vazio');
+    const vazio = await page.evaluate(() => ({ texto: document.querySelector('[data-carrinho-pagina] .carrinho__vazio').textContent, ligacoes: [...document.querySelectorAll('[data-carrinho-pagina] .carrinho__vazio a')].map((a) => a.getAttribute('href')) }));
+    prova(vazio.texto.includes('Escolha peças para a festa ou um presente personalizado.') && !/data da festa/.test(vazio.texto) && isDeepStrictEqual(vazio.ligacoes, ['/loja/', '/personalizados/']), `o carrinho vazio, sem presumir uma festa, com as duas lojas (${JSON.stringify(vazio)})`);
+    await semTransbordo(page, '/carrinho/ (vazio)');
+    // a procura do cabeçalho (a lupa no telemóvel): «Ver todos os resultados» vai à /procurar/, nas duas linhas
+    const campo = cfg.largura >= 1200 ? '#procura-topo' : '#procura-folha';
+    if (cfg.largura < 1200) await page.click('.topo__lupa');
+    await page.fill(campo, 'nome');
+    const todos = page.locator(`form:has(${campo}) .procura__todos`);
+    await todos.waitFor({ timeout: 5000 });
+    prova((await todos.getAttribute('href')) === '/procurar/?q=nome', `«Ver todos os resultados» (${await todos.getAttribute('href')})`);
+    await todos.click();
+    await page.waitForURL('**/procurar/?q=nome');
+    prova(await esperar(page, () => document.querySelector('[data-contagem]')?.textContent === '4 peças com «nome»'), `a contagem (${await texto(page, '[data-contagem]')})`);
+    const achadas = await page.evaluate(() => [...document.querySelectorAll('[data-grelha] .cartao:not([hidden])')].map((c) => [c.dataset.produto, c.querySelector('.cartao__info').textContent]));
+    prova(isDeepStrictEqual(achadas.map(([id]) => id).sort(), ['balao-cheguei-ao-mundo', 'enfeite-primeiro-natal', 'nome-personalizado', 'quadro-primeiro-ano']), `as duas linhas (${achadas.map(([id]) => id)})`);
+    prova(achadas.filter(([id]) => id !== 'nome-personalizado').every(([, info]) => /^Feito em \d+ dias úteis$/.test(info)), `os personalizados com o prazo (${achadas.map(([, i]) => i)})`);
+    prova(await page.isHidden('[data-vazia]') && (await page.inputValue(campo)) === 'nome', 'sem o «nada», e a procura com o que se escreveu');
+    await semTransbordo(page, '/procurar/?q=nome');
+    await page.goto(`${ORIGEM}/procurar/?q=xyzw`);
+    prova(await esperar(page, () => !document.querySelector('[data-vazia]').hidden && document.querySelector('[data-procura-nada]').textContent.startsWith('Nada com «xyzw».')), 'nada: diz-se, com as duas lojas');
+    // o endereço de antes da categoria leva aos Personalizados, com a ocasião
+    await page.goto(`${ORIGEM}/loja/personalizados/#tema=natal`);
+    await page.waitForURL(`${ORIGEM}/personalizados/#tema=natal`, { timeout: 5000 });
+    prova(await esperar(page, () => document.querySelector('[data-tema="natal"]')?.getAttribute('aria-pressed') === 'true'), 'a /loja/personalizados/ de antes reencaminha, com o #tema');
   }],
 
   ['A pré-visualização de sempre (pagamentos desligados)', async ({ page, w }) => {

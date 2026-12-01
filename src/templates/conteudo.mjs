@@ -4,7 +4,7 @@ import { h, raw } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
 import { u, pagina, cartao, imgProduto, imgCena, fundoDe, ogDaFotografia } from './base.mjs';
 import { grafo, ldArtigo, ldMigalhas, dataGit } from '../lib/seo.mjs';
-import { euros, DESCONTO_SEMANA } from '../scripts/regras.js';
+import { euros, DESCONTO_SEMANA, correioLigado } from '../scripts/regras.js';
 import { ralHtml, livroReclamacoes, destinatarios, destinatariosHtml, esc as escLegal, DIREITOS, CNPD_URL, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, GARANTIA_BENS, telefoneHtml, tipoDeLinha } from '../../legal-comum/index.mjs';
 
 /* O telefone da loja (Loja › Contactos no painel), com a nota do custo da chamada logo a seguir (DL 59/2021). Só um
@@ -141,7 +141,7 @@ function paginaEntregas(ctx) {
     <li>${icone('festa')}<span><strong>Montagem:</strong> mais ${euros(entregas.montagem)} por encomenda. Deixamos tudo montado e voltamos para desmontar.</span></li>
     <li>${icone('relogio')}<span><strong>Hora:</strong> escolhe manhã (9h–13h) ou tarde (14h–19h). Ligamos 30 minutos antes.</span></li>
     <li>${icone('pacote')}<span><strong>Peças compradas:</strong> envio por transportadora para todo o país, ${euros(entregas.envioCompra.preco)} (grátis a partir de ${euros(entregas.envioCompra.gratisAcima)}), ou levantamento em ${site.localidade}.</span></li>
-    ${entregas.envioCorreio ? h`<li>${icone('presente')}<span><strong>Personalizados:</strong> envio por correio para todo o país, ${euros(entregas.envioCorreio.preco)}, ou levantamento em ${site.localidade}.</span></li>` : ''}
+    ${correioLigado(entregas) ? h`<li>${icone('presente')}<span><strong>Personalizados:</strong> envio por correio para todo o país, ${entregas.envioCorreio.preco ? euros(entregas.envioCorreio.preco) : 'grátis'}${entregas.envioCorreio.preco && typeof entregas.envioCorreio.gratisAcima === 'number' ? ` (grátis a partir de ${euros(entregas.envioCorreio.gratisAcima)})` : ''}, ou levantamento em ${site.localidade}.</span></li>` : ''}
     <li>${icone('pin')}<span><strong>Fora destas zonas:</strong> fale connosco e fazemos um orçamento.</span></li>
   </ul>
   <p class="nota-pre">${icone('info')}Zonas e preços de exemplo, a confirmar pela Encanto Real.</p>`;

@@ -8,7 +8,7 @@
 // Acessível: um só <h1>, que muda com o estado; cada mudança diz-se numa região viva; se o foco estava num botão que
 // desapareceu, passa para o título. Os blocos trocam-se no mesmo sítio, sem empurrar o que já se via.
 import { API, guardado } from './estado.js';
-import { euros, dataLonga, iso } from './regras.js';
+import { euros, dataLonga, iso, textoDaPersonalizacao } from './regras.js';
 
 const raiz = document.querySelector('[data-pagar]');
 if (raiz) iniciar(raiz);
@@ -178,7 +178,7 @@ function iniciar(raiz) {
     if (chaveAtual === null || v.chave === chaveAtual) { aplicar(v); return; }
     const vez = ++mudancas;
     const focado = document.activeElement;
-    for (const el of [$('[data-pagar-texto]'), ...$$('[data-pagar-bloco]'), $('[data-pagar-nota]'), escolha, $('[data-pagar-seguir]')]) el.hidden = true;
+    for (const el of [$('[data-pagar-texto]'), ...$$('[data-pagar-bloco]'), $('[data-pagar-nota]'), $('[data-pagar-personalizacao]'), escolha, $('[data-pagar-seguir]')]) el.hidden = true;
     await umFrame();
     if (vez === mudancas) aplicar(v, { focado });
   }
@@ -213,6 +213,7 @@ function iniciar(raiz) {
     const nota = $('[data-pagar-nota]');
     escrever(nota, v.nota || '');
     nota.hidden = !v.nota;
+    pintarPersonalizacao(v.numero ? encAgora : null);
     pintarEscolha(v, mudou);
     const seguir = $('[data-pagar-seguir]');
     seguir.hidden = !v.seguir;
@@ -225,6 +226,23 @@ function iniciar(raiz) {
     const perdido = ativo && ativo !== document.body && raiz.contains(ativo) && !ativo.getClientRects().length;
     if ((mudou && perdido) || focarDepois) { focarDepois = false; titulo.focus(); }
     else if (focado && focado !== document.activeElement && raiz.contains(focado) && focado.getClientRects().length) focado.focus({ preventScroll: true });
+  }
+
+  // o que vai escrito nas peças personalizadas (a `personalizacao` de cada linha): confere-se antes de pagar
+  function pintarPersonalizacao(enc) {
+    const bloco = $('[data-pagar-personalizacao]');
+    const linhas = (enc?.linhas || []).filter((l) => Array.isArray(l.personalizacao) && l.personalizacao.length);
+    bloco.hidden = !linhas.length;
+    if (!linhas.length) return;
+    const lista = bloco.querySelector('[data-pagar-personalizacao-lista]');
+    const itens = linhas.map((l) => [`${l.qtd > 1 ? `${l.qtd} × ` : ''}${l.nome}`, textoDaPersonalizacao(l.personalizacao)]);
+    if (lista.dataset.feito === JSON.stringify(itens)) return;
+    lista.dataset.feito = JSON.stringify(itens);
+    lista.replaceChildren(...itens.map(([nome, escrito]) => {
+      const li = document.createElement('li');
+      li.append(Object.assign(document.createElement('strong'), { textContent: nome }), Object.assign(document.createElement('span'), { textContent: escrito }));
+      return li;
+    }));
   }
 
   function pintarEscolha(v, mudou) {

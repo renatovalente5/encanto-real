@@ -1,12 +1,12 @@
 // O carrinho: guardar, mudar e desenhar (gaveta e página /carrinho/). Os preços vêm sempre das regras.
 import { guardado, guardar, BASE, catalogo, aviso, ouvir, pagamentosOnline } from './estado.js';
-import { calcular, euros, dataLonga, dataCurta, janelaAluguer, eDiaDeSemana, DESCONTO_SEMANA, validarCupao, iso } from './regras.js';
+import { calcular, euros, dataLonga, dataCurta, janelaAluguer, eDiaDeSemana, DESCONTO_SEMANA, validarCupao, iso, personalizacaoDe, textoDaPersonalizacao, faltaNaPersonalizacao } from './regras.js';
 import { escolherData } from './calendario.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // (os campos a mais de uma peça personalizada, como o ano, contam: dois anos diferentes são duas linhas)
-export const chaveDe = (it) => [it.id, it.modo, it.cor, it.tamanho || '', it.digito ?? '', it.texto || '', ...Object.values(it.extras || {})].join('|');
+export const chaveDe = (it) => [it.id, it.modo, it.cor, it.tamanho || '', it.digito ?? '', it.texto || '', ...Object.entries(it.extras || {}).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`)].join('|');
 
 export function itens() { return guardado('carrinho', []); }
 export function festa() { return guardado('festa', null); }
@@ -67,8 +67,8 @@ function descricaoOpcoes(p, it, cat) {
   else if (p.cores && it.cor && it.cor !== 'base') partes.push(cat.acabamentos[it.cor]?.nome);
   if (it.tamanho && p.tamanhos) partes.push(p.tamanhos.find((t) => t.id === it.tamanho)?.nome);
   if (it.digito != null && p.digitos) partes.push(`Número ${it.digito}`);
-  if (it.texto) partes.push(`«${it.texto}»`);
-  for (const v of Object.values(it.extras || {})) partes.push(v);
+  // o que se escreveu, com o rótulo de cada campo: «O nome «Amália» · O ano «2026»»
+  partes.push(textoDaPersonalizacao(personalizacaoDe(p, it)));
   return partes.filter(Boolean).join(' · ');
 }
 
@@ -77,11 +77,14 @@ function linhaHtml(l, cat, { compacta }) {
   const chave = chaveDe(l);
   const img = srcDaPeca(p, l.cor, 480);
   const modo = l.modo === 'aluguer' ? 'Aluguer' : `Compra · pronto em ${p.venda?.prazo || 10} dias úteis`;
+  // uma linha de antes de a peça ter um campo novo (o ano do enfeite): junta-se outra vez a partir da ficha
+  const falta = faltaNaPersonalizacao(p, l);
   return `<li class="linha" data-chave="${esc(chave)}">
     <a class="linha__imagem" href="${BASE}/loja/${p.id}/" style="--fundo:var(--azulejo-${p.fundo || 'areia'})"><img src="${img}"${extraDaImagem(p)} alt="" width="96" height="120" loading="lazy"></a>
     <div class="linha__corpo">
       <a class="linha__nome" href="${BASE}/loja/${p.id}/">${esc(p.nome)}</a>
       <p class="linha__opcoes">${esc(descricaoOpcoes(p, l, cat))}</p>
+      ${falta ? `<p class="linha__falta">${esc(falta.frase)} <a href="${BASE}/loja/${p.id}/">Abrir a ficha</a></p>` : ''}
       <p class="linha__modo linha__modo--${l.modo}">${modo}</p>
       <div class="linha__fim">
         <div class="quantidade quantidade--pequena">
@@ -114,14 +117,17 @@ export function totaisHtml(r, { comEntrega = false, entregaTexto, depoisDoTotal 
   linhas.push(`<div class="totais__total"><dt>Total</dt><dd>${euros(r.total, { semCentimosRedondos: false })}</dd></div>`);
   // a caução não entra no total: paga-se à parte, na entrega (ou no levantamento), e devolve-se na recolha
   const caucao = r.caucao ? `<p class="totais__caucao"><span>Caução <small>(paga-se na entrega)</small></span><span>${euros(r.caucao, { semCentimosRedondos: false })}</span></p>` : '';
-  return `<dl class="totais">${linhas.join('')}</dl>${depoisDoTotal}${caucao}${comEntrega ? '' : '<p class="totais__nota">A entrega calcula-se no passo seguinte, pelo código postal. Levantar em Esposende é grátis.</p>'}`;
+  // só personalizados: o envio não depende do código postal (correio ou transportadora)
+  const nota = r.soPersonalizados ? 'O envio escolhe-se no passo seguinte. Levantar em Esposende é grátis.' : 'A entrega calcula-se no passo seguinte, pelo código postal. Levantar em Esposende é grátis.';
+  return `<dl class="totais">${linhas.join('')}</dl>${depoisDoTotal}${caucao}${comEntrega ? '' : `<p class="totais__nota">${nota}</p>`}`;
 }
 
 async function desenhar(el, { compacta }) {
   const cat = await catalogo();
   const r = await resumo();
   if (!r.linhas.length) {
-    el.innerHTML = `<div class="carrinho__vazio"><svg class="icone icone--grande"><use href="#i-saco"/></svg><p><strong>O carrinho está vazio.</strong></p><p>Comece pela data da festa e veja o que está livre.</p><a class="botao botao--verde" href="${BASE}/loja/">Ir à loja</a></div>`;
+    // as duas linhas da loja: as peças para a festa e os presentes personalizados (nem todos têm uma festa)
+    el.innerHTML = `<div class="carrinho__vazio"><svg class="icone icone--grande"><use href="#i-saco"/></svg><p><strong>O carrinho está vazio.</strong></p><p>Escolha peças para a festa ou um presente personalizado.</p><p class="carrinho__linhas"><a class="botao botao--verde" href="${BASE}/loja/">Festas</a><a class="botao botao--contorno" href="${BASE}/personalizados/">Personalizados</a></p></div>`;
     return;
   }
   el.innerHTML = `${blocoFesta(r)}

@@ -181,7 +181,7 @@ painel?.addEventListener('click', async (e) => {
   const rep = e.target.closest('[data-repetir]');
   if (rep) {
     const enc = guardado('encomendas', []).find((x) => x.numero === rep.dataset.repetir);
-    enc?.linhas.forEach((l) => juntar({ id: l.id, modo: l.modo, cor: l.cor, tamanho: l.tamanho, digito: l.digito, texto: l.texto, qtd: l.qtd }));
+    enc?.linhas.forEach((l) => juntar({ id: l.id, modo: l.modo, cor: l.cor, tamanho: l.tamanho, digito: l.digito, texto: l.texto, ...(l.extras ? { extras: l.extras } : {}), qtd: l.qtd }));
     guardar('festa', null);
     aviso('As peças estão no carrinho. Falta escolher a data.', { acao: 'Ver', href: `${BASE}/carrinho/` });
   }

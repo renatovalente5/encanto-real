@@ -1,10 +1,10 @@
 // A loja das Festas (todas as peças de festa e cada categoria), a dos Personalizados (/personalizados/) e a ficha de
 // cada peça. As duas linhas estão em src/scripts/linhas.js.
-import { h, raw, attrs, json } from '../lib/html.mjs';
+import { h, raw, attrs, json, esc } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
 import { u, cartao, imgProduto, srcProduto, srcFoto, fundoDe, pagina, linhaInfo, ogDaFotografia } from './base.mjs';
 import { grafo, ldMigalhas, ldPeca, tituloDaCategoria, descricaoDaCategoria, tituloDaPeca, descricaoDaPeca } from '../lib/seo.mjs';
-import { euros, precoDesde, precoUnitario, podeAlugar, podeComprar } from '../scripts/regras.js';
+import { euros, precoDesde, precoUnitario, podeAlugar, podeComprar, correioLigado } from '../scripts/regras.js';
 import { PERSONALIZADOS, eDosPersonalizados, nosPersonalizados, nasFestas, categoriasDasFestas, fotoAFrente } from '../scripts/linhas.js';
 import { ordemDe } from '../lib/regras.mjs';
 import { ACABAMENTOS } from '../3d/acabamentos.js';
@@ -210,17 +210,28 @@ function opcoesHtml(ctx, prod, { pers = false } = {}) {
   return out;
 }
 
+// Como se recebe um personalizado: o envio por correio, se o dono lhe pôs o preço (entregas.envioCorreio); senão, o
+// levantamento e a transportadora (o preço dela está na página das entregas). Nunca um preço inventado.
+function envioDosPersonalizados(ctx) {
+  const { entregas, site } = ctx.dados;
+  if (!correioLigado(entregas)) return h`Levantamento grátis em ${site.localidade}, ou envio pela transportadora. <a href="${u(ctx, '/ajuda/entregas/')}">Preços</a>`;
+  const c = entregas.envioCorreio;
+  const nome = c.nome || 'Envio por correio';
+  return c.preco === 0
+    ? h`${nome} grátis, ou levantamento em ${site.localidade}.`
+    : h`${nome} por ${euros(c.preco)}${typeof c.gratisAcima === 'number' ? ` (grátis a partir de ${euros(c.gratisAcima)})` : ''}, ou levantamento grátis em ${site.localidade}.`;
+}
+
 // Nos Personalizados (pers) só se compra: sem data, sinal nem caução; o botão é «Comprar», o envio é o das peças
-// pequenas (por correio) e o «não tem devolução» fica numa linha.
+// pequenas (por correio, quando se oferece) e o «não tem devolução» fica numa linha.
 function compraHtml(ctx, prod, { pers = false } = {}) {
   const alugar = !pers && podeAlugar(prod);
   const comprar = podeComprar(prod);
   const pa = alugar ? precoUnitario(prod, 'aluguer', { tamanho: prod.tamanhos?.[0]?.id }) : null;
   const pv = comprar ? precoUnitario(prod, 'compra', { tamanho: prod.tamanhos?.[0]?.id, texto: prod.personalizavel?.exemplo }) : null;
-  const { entregas, site } = ctx.dados;
+  const { entregas } = ctx.dados;
   const primeiraZona = Math.min(...entregas.zonas.map((z) => z.preco));
   if (pers) {
-    const correio = entregas.envioCorreio || entregas.envioCompra;
     return h`<form class="compra" data-compra data-rotulo-compra="Comprar" novalidate>
   <input type="hidden" name="modo" value="compra">
   <p class="compra__preco-unico"><strong data-preco="compra">${euros(pv)}</strong> <small data-nota-preco>${prod.personalizavel && prod.venda.porLetra ? `com ${prod.personalizavel.exemplo.length} letras` : ''}</small></p>
@@ -237,7 +248,7 @@ function compraHtml(ctx, prod, { pers = false } = {}) {
   </div>
   <p class="compra__erro" data-erro role="alert" hidden></p>
   <ul class="ficha__linhas">
-    <li>${icone('pacote')}<span>${correio.nome || 'Envio por correio'} por ${euros(correio.preco)}, ou levantamento grátis em ${site.localidade}.</span></li>
+    <li>${icone('pacote')}<span>${envioDosPersonalizados(ctx)}</span></li>
     <li>${icone('info')}<span>Feito à medida, por isso não tem devolução. Garantia de 3 anos.</span></li>
   </ul>
 </form>`;
@@ -422,11 +433,64 @@ function paginaProduto(ctx, prod) {
   });
 }
 
+// ------------------------------------------------------------------------------------------- a procura
+// /procurar/?q=…: o «Ver todos os resultados» (e o Enter) da procura do cabeçalho, nas duas linhas da loja. As peças vêm
+// todas escondidas; o procurar.js (que o app.js carrega) mostra as que batem com o que se escreveu, com o mesmo texto da
+// procura instantânea. Fora do Google, como as outras páginas de utilidade.
+function paginaProcura(ctx) {
+  const { produtos } = ctx.dados;
+  const corpo = h`<div class="loja contentor" data-procura-pagina>
+  <header class="pagina__cabeca">
+    <h1 class="pagina__titulo">Procurar</h1>
+    <p class="pagina__frase">Peças para a festa e presentes personalizados.</p>
+  </header>
+  <p class="loja__contagem" aria-live="polite" data-contagem></p>
+  <div class="grelha-produtos" data-grelha>
+    ${produtos.map((p) => cartao(ctx, p, { sizes: '(min-width: 1200px) 300px, (min-width: 700px) 30vw, 46vw', titulo: 'h2', linha: eDosPersonalizados(p) ? PERSONALIZADOS : undefined, escondido: true }))}
+  </div>
+  <div class="loja__vazia" data-vazia>
+    <p data-procura-nada>Escreva o que procura em cima, ou veja as duas lojas.</p>
+    <p class="loja__linhas"><a class="botao botao--verde" href="${u(ctx, '/loja/')}">Festas</a><a class="botao botao--contorno" href="${u(ctx, '/personalizados/')}">Personalizados</a></p>
+  </div>
+</div>`;
+  return pagina(ctx, { titulo: 'Procurar', descricao: 'Procurar nas peças para festas e nos presentes personalizados da Encanto Real.', caminho: '/procurar/', corpo, indexar: false, classe: 'pagina-loja pagina-procura' });
+}
+
+/* OS REENCAMINHAMENTOS: endereços que existiram e mudaram (é história, não conteúdo). A /loja/personalizados/ era a
+   página da categoria até 1 dez 2026; agora é /personalizados/. Um reencaminhamento não é uma página: fica fora do
+   Google e do mapa, com o canónico do destino, e leva o fragmento (#tema=…). Uma página verdadeira no mesmo endereço
+   ganha sempre (e o scripts/testar.mjs confere a lista nos dois sentidos). */
+export const REENCAMINHAMENTOS = Object.freeze({ '/loja/personalizados/': { para: '/personalizados/', nome: 'Personalizados' } });
+function reencaminhamento(ctx, { para, nome: titulo }) {
+  const url = u(ctx, para);
+  return `<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="redirect-stub">
+<meta name="robots" content="noindex, follow">
+<title>${esc(titulo)} | Encanto Real</title>
+<link rel="canonical" href="${esc(`${ctx.siteUrl}${url}`)}">
+<meta http-equiv="refresh" content="0; url=${esc(url)}">
+</head>
+<body>
+<p>Esta página mudou para <a id="destino" href="${esc(url)}">${esc(titulo)}</a>.</p>
+<script>location.replace(document.getElementById('destino').href + location.hash);</script>
+</body>
+</html>
+`;
+}
+
 export function gerarLoja(ctx) {
   const out = [['/loja/', paginaLoja(ctx)]];
   // a categoria dos Personalizados é a segunda linha da loja: tem a página dela, /personalizados/
   for (const c of categoriasDasFestas(ctx.dados.categorias)) out.push([`/loja/${c.id}/`, paginaLoja(ctx, c)]);
   if (ctx.dados.categorias.some((c) => c.id === PERSONALIZADOS)) out.push(['/personalizados/', paginaPersonalizados(ctx)]);
   for (const p of ctx.dados.produtos) out.push([`/loja/${p.id}/`, paginaProduto(ctx, p)]);
+  out.push(['/procurar/', paginaProcura(ctx)]);
+  for (const [origem, destino] of Object.entries(REENCAMINHAMENTOS)) {
+    if (out.some(([c]) => c === origem) || !out.some(([c]) => c === destino.para)) continue;
+    out.push([origem, reencaminhamento(ctx, destino)]);
+  }
   return out;
 }

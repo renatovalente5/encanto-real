@@ -10,11 +10,16 @@
 //   medidas sem a profundidade escrevem-se «L × A cm»;
 // - o selo «Poupa …» de um cenário faz a conta (um selo escrito com outra poupança não passa para o site);
 // - o telefone da loja aparece nos Contactos e nos Termos, com a nota do custo da chamada;
-// - um conteúdo que bloqueia (uma categoria sem nome) pára o build.
+// - um conteúdo que bloqueia (uma categoria sem nome) pára o build;
+// - os Personalizados (docs/PERSONALIZADOS.md): o envio por correio com o preço do dono (a ficha e as entregas dizem-no),
+//   um personalizado com um aluguer escrito (aviso, e o aluguer não chega ao catálogo), uma peça com um campo a mais
+//   estragado (fica fora), uma peça nova com «A frase», um campo a mais e a ocasião «Casa e família» (que passa a ter
+//   botão e lugar no rodapé); e as regras do conteúdo, uma a uma.
 // As peças do site em que as provas se apoiam publicam-se na cópia, seja qual for o «Publicado no site» de hoje.
 // Com PLAYWRIGHT=<pasta do playwright>, abre a ficha da peça nova no Chromium e no WebKit e junta-a ao carrinho.
 import { cp, mkdir, readFile, writeFile, symlink, rm, readdir } from 'node:fs/promises';
 import { euros } from '../src/scripts/regras.js';
+import { validar } from '../src/lib/regras.mjs';
 import { existsSync } from 'node:fs';
 import { join, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,12 +88,27 @@ await publicar('arco-triplo-real', { fotos: ['arco-na-festa'] });
 await publicar('cenario-jardim', { selo: 'Poupa 99 €' });
 // o telefone da loja
 await gravarJ('content/site.json', { ...(await lerJ('content/site.json')), telefone: '253 000 000' });
+// os Personalizados: o correio com preço; o quadro com um aluguer escrito à mão; uma peça com um campo a mais estragado;
+// uma peça nova com a frase, a data e a ocasião «Casa e família» (com uma fotografia)
+await gravarJ('content/entregas.json', { ...(await lerJ('content/entregas.json')), envioCorreio: { nome: 'Envio por correio', preco: 4.5, gratisAcima: 60 } });
+await publicar('quadro-primeiro-ano', { aluguer: { preco: 10, caucao: 0, stock: 1 } });
+await publicar('enfeite-primeiro-natal');
+await gravarJ('content/produtos/caneca-teste.json', {
+  nome: 'Caneca de Teste', resumo: 'Uma caneca com um campo a mais estragado.', categoria: 'personalizados', venda: { preco: 12, prazo: 5 },
+  personalizavel: { maxLetras: 10, exemplo: 'Rui', extras: [{ id: 'Ano!', rotulo: 'O ano', maxLetras: 4 }] }, fotos: ['mesa-teste-1'], temas: ['natal'],
+});
+await gravarJ('content/produtos/placa-teste.json', {
+  nome: 'Placa de Teste', resumo: 'Uma placa com uma frase e a data, criada no painel.', categoria: 'personalizados', material: 'Madeira',
+  venda: { preco: 18, prazo: 5 }, fundo: 'areia', fotos: ['mesa-teste-2'], temas: ['casa'],
+  personalizavel: { rotulo: 'A frase', maxLetras: 40, exemplo: 'Que nunca nos falte fé', extras: [{ id: 'data', rotulo: 'A data', exemplo: '2026', maxLetras: 10 }] },
+});
 
 const correr = (cmd, args) => spawnSync(cmd, args, { cwd: T, encoding: 'utf8' });
 let r = correr(PYTHON, ['scripts/fotos.py']);
 prova(r.status === 0, `fotos.py: ${r.stderr || r.stdout}`);
 r = correr('node', ['src/build.mjs']);
 prova(r.status === 0, `build: ${r.stderr}`);
+const avisosDoBuild = r.stdout || '';
 const S = (f) => join(T, '_site', f);
 const ler = async (f) => (existsSync(S(f)) ? readFile(S(f), 'utf8') : '');
 
@@ -144,6 +164,39 @@ prova(!(await ler('index.html')).includes('href="/loja/mesa-ripas/"'), 'a peça 
 prova(existsSync(S('loja/arco-simples/index.html')) && !(await ler('loja/arco-simples/index.html')).includes('nao-existe'), 'a fotografia que não existe não aparece, e a peça fica');
 const arcoHtml = await ler('loja/arco-triplo-real/index.html');
 prova(arcoHtml.includes('data-foto="arco-na-festa"') && arcoHtml.includes('data-vista="3d"') && arcoHtml.indexOf('data-vista="escala"') < arcoHtml.indexOf('data-foto="arco-na-festa"'), 'a fotografia de uma peça com 3D vem depois das vistas');
+
+// os Personalizados
+const enfeite = await ler('loja/enfeite-primeiro-natal/index.html');
+prova(enfeite.includes('Envio por correio por 4,50 € (grátis a partir de 60 €), ou levantamento grátis em Esposende.'), 'com o preço do correio, a ficha diz o envio por correio');
+prova((await ler('ajuda/entregas/index.html')).includes('<strong>Personalizados:</strong> envio por correio para todo o país, 4,50 € (grátis a partir de 60 €), ou levantamento em Esposende.'), 'e as entregas também');
+const quadro = cat.produtos.find((p) => p.id === 'quadro-primeiro-ano');
+prova(quadro && quadro.aluguer === null && /Os personalizados só se vendem: tire o aluguer/.test(avisosDoBuild), `um aluguer num personalizado: aviso, e não chega ao catálogo (${JSON.stringify(quadro?.aluguer)})`);
+prova(!(await ler('loja/quadro-primeiro-ano/index.html')).includes('value="aluguer"'), 'e a ficha não o aluga');
+prova(!existsSync(S('loja/caneca-teste/index.html')) && !cat.produtos.some((p) => p.id === 'caneca-teste'), 'um campo a mais estragado tira a peça do site');
+const placa = await ler('loja/placa-teste/index.html');
+prova(/<label class="opcao__rotulo" for="texto-nome">A frase /.test(placa) && placa.includes('<label class="opcao__rotulo" for="extra-data">A data</label>') && placa.includes('maxlength="10"'), 'a peça nova: «A frase» e o campo a mais, com o máximo de letras');
+const pers = await ler('personalizados/index.html');
+prova(pers.includes('data-tema="casa"') && pers.includes('data-produto="placa-teste"'), 'a ocasião «Casa e família» ganha botão quando tem peças');
+prova(pers.includes('href="/personalizados/#tema=casa"'), 'e lugar no rodapé');
+prova((await ler('index.html')).includes('href="/personalizados/#tema=casa"'), 'o rodapé é o mesmo em todas as páginas');
+// as regras do conteúdo, uma a uma (as mesmas do painel)
+const base = { categorias: await lerJ('content/categorias.json'), entregas: await lerJ('content/entregas.json') };
+const chaves = (dados) => validar(dados).map((p) => `${p.classe} ${p.chave}`);
+const comPeca = (p) => chaves({ categorias: base.categorias, produtos: { x: { nome: 'X', resumo: 'Uma peça.', categoria: 'personalizados', venda: { preco: 9, prazo: 5 }, modelo3d: { id: 'x' }, ...p } } });
+prova(comPeca({ temas: ['natal', 'feriados'] }).includes('avisa peca:x:tema:feriados'), 'uma ocasião que não existe nos Personalizados: aviso');
+prova(comPeca({ aluguer: null, venda: null, temas: ['natal'] }).includes('avisa peca:x:temas:sem-venda'), 'nos Personalizados só as peças que se vendem');
+prova(comPeca({ aluguer: { preco: 5, stock: 1 } }).includes('avisa peca:x:personalizado:aluguer') && comPeca({ venda: null, aluguer: { preco: 5, stock: 1 } }).includes('neutraliza peca:x:personalizado:so-aluguer'), 'um personalizado com aluguer: aviso; só com aluguer: fora do site');
+const extra = (x) => comPeca({ personalizavel: { maxLetras: 12, exemplo: 'Tomás', extras: [x] } });
+prova(extra({ id: 'ano', rotulo: 'O ano', maxLetras: 4, exemplo: '2026', numerico: true }).every((k) => !k.includes('extras')), 'um campo a mais certo: nada a dizer');
+prova(extra({ id: 'Ano', rotulo: 'O ano', maxLetras: 4 }).includes('neutraliza peca:x:personalizavel.extras.0:forma'), 'o código de um campo a mais');
+prova(extra({ id: 'ano', rotulo: '', maxLetras: 4 }).includes('neutraliza peca:x:personalizavel.extras.ano:rotulo') && extra({ id: 'ano', rotulo: 'O ano' }).includes('neutraliza peca:x:personalizavel.extras.ano:maxLetras'), 'o nome e o máximo de letras de um campo a mais');
+prova(extra({ id: 'ano', rotulo: 'O ano', maxLetras: 4, exemplo: '20a6', numerico: true }).includes('avisa peca:x:personalizavel.extras.ano:exemplo'), 'o exemplo de um campo de algarismos');
+prova(comPeca({ personalizavel: { maxLetras: 12, exemplo: 'A', extras: [1, 2, 3, 4].map((i) => ({ id: `c${i}`, rotulo: `C${i}`, maxLetras: 4 })) } }).includes('neutraliza peca:x:personalizavel.extras'), 'até 3 campos a mais');
+prova(comPeca({ personalizavel: { maxLetras: 40, exemplo: 'Olá', rotulo: '' } }).includes('avisa peca:x:personalizavel.rotulo'), 'o rótulo do campo principal');
+const comTemas = structuredClone(base.categorias);
+comTemas.find((c) => c.id === 'personalizados').temas.push({ id: 'natal', nome: 'Outra vez' });
+prova(chaves({ categorias: comTemas }).some((k) => k === 'bloqueia categoria:personalizados:temas.4:forma'), 'uma ocasião repetida pára a publicação');
+prova(chaves({ entregas: { ...base.entregas, envioCorreio: { nome: 'Correio', preco: 5000 } } }).includes('avisa entregas:envioCorreio.preco') && !chaves({ entregas: { ...base.entregas, envioCorreio: { nome: 'Correio', preco: null } } }).some((k) => k.includes('envioCorreio')), 'o preço do correio: de 0 a 1000 €, ou vazio (desligado)');
 
 // as provas do SEO na cópia (o mapa sem datas: a cópia não tem git)
 r = correr('node', ['scripts/testar.mjs']);

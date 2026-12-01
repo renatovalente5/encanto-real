@@ -2,7 +2,7 @@
 import { h, raw, attrs, json, esc } from '../lib/html.mjs';
 import { sprite, icone } from './icones.mjs';
 import { euros, precoDesde, podeAlugar, podeComprar } from '../scripts/regras.js';
-import { PERSONALIZADOS, categoriasDasFestas, fotoAFrente } from '../scripts/linhas.js';
+import { PERSONALIZADOS, categoriasDasFestas, fotoAFrente, nosPersonalizados } from '../scripts/linhas.js';
 import { ACABAMENTOS } from '../3d/acabamentos.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -91,7 +91,8 @@ export function linhaInfo(prod, { linha } = {}) {
   return partes.join(' · ');
 }
 
-export function cartao(ctx, prod, { prioridade = false, sizes, titulo = 'h3', linha } = {}) {
+// `escondido`: o cartão sai escondido (a procura mostra os que batem com o que se escreveu)
+export function cartao(ctx, prod, { prioridade = false, sizes, titulo = 'h3', linha, escondido = false } = {}) {
   const pers = linha === PERSONALIZADOS;
   const alugar = !pers && podeAlugar(prod);
   const preco = alugar ? precoDesde(prod, 'aluguer') : precoDesde(prod, 'compra');
@@ -99,7 +100,7 @@ export function cartao(ctx, prod, { prioridade = false, sizes, titulo = 'h3', li
   const url = u(ctx, `/loja/${prod.id}/`);
   // nos Personalizados, o selo «Personalizado» repetia a linha
   const selo = pers && /personaliz/i.test(prod.selo || '') ? null : prod.selo;
-  return h`<article class="cartao" data-produto="${prod.id}" data-categoria="${prod.categoria}" data-ocasioes="${(prod.ocasioes || []).join(' ')}"${attrs({ 'data-temas': pers ? (prod.temas || []).join(' ') : null })} data-aluguer="${alugar ? precoDesde(prod, 'aluguer') : ''}" data-compra="${podeComprar(prod) ? precoDesde(prod, 'compra') : ''}">
+  return h`<article class="cartao" data-produto="${prod.id}" data-categoria="${prod.categoria}" data-ocasioes="${(prod.ocasioes || []).join(' ')}"${attrs({ 'data-temas': pers ? (prod.temas || []).join(' ') : null })} data-aluguer="${alugar ? precoDesde(prod, 'aluguer') : ''}" data-compra="${podeComprar(prod) ? precoDesde(prod, 'compra') : ''}"${attrs({ hidden: escondido })}>
   <div class="cartao__imagem" style="--fundo:${raw(fundoDe(prod))}">
     ${imgProduto(ctx, prod, { prioridade, sizes })}
     ${selo ? h`<span class="cartao__selo">${selo}</span>` : ''}
@@ -136,7 +137,7 @@ export function cabecalho(ctx, { atual, caminho } = {}) {
     <nav class="topo__linhas" aria-label="Principal">
       ${LINHAS.map((l) => h`<a class="topo__linha" href="${u(ctx, l.href)}"${attrs({ 'aria-current': atualDaLinha(l, { atual, caminho }) })}>${icone(l.icone)}<span>${l.nome}</span></a>`)}
     </nav>
-    <form class="topo__procura" role="search" action="${u(ctx, '/loja/')}" data-procura>
+    <form class="topo__procura" role="search" action="${u(ctx, '/procurar/')}" data-procura>
       <label class="so-leitor" for="procura-topo">Procurar na loja</label>
       ${icone('procurar')}
       <input id="procura-topo" type="search" name="q" placeholder="Procurar peças e presentes…" autocomplete="off" enterkeyhint="search" spellcheck="false">
@@ -163,6 +164,9 @@ export function rodape(ctx) {
     site.whatsapp && { nome: 'WhatsApp', href: `https://wa.me/${site.whatsapp}`, icone: 'whatsapp' },
   ].filter(Boolean);
   const pers = categorias.find((c) => c.id === PERSONALIZADOS);
+  // as ocasiões dos Personalizados que têm peças (as outras não levavam a nada)
+  const pecas = ctx.dados.produtos.filter(nosPersonalizados);
+  const temas = (pers?.temas || []).filter((t) => pecas.some((p) => (p.temas || []).includes(t.id)));
   return h`<footer class="rodape">
   <div class="rodape__corpo contentor">
     <div class="rodape__marca">
@@ -181,7 +185,7 @@ export function rodape(ctx) {
     ${pers ? h`<nav class="rodape__coluna" aria-labelledby="rod-personalizados">
       <h2 id="rod-personalizados">${pers.nome}</h2>
       <ul>
-        ${(pers.temas || []).map((t) => h`<li><a href="${u(ctx, `/personalizados/#tema=${t.id}`)}">${t.nome}</a></li>`)}
+        ${temas.length ? temas.map((t) => h`<li><a href="${u(ctx, `/personalizados/#tema=${t.id}`)}">${t.nome}</a></li>`) : h`<li><a href="${u(ctx, '/personalizados/')}">Todos os personalizados</a></li>`}
       </ul>
     </nav>` : ''}
     <nav class="rodape__coluna" aria-labelledby="rod-ajuda">
@@ -249,10 +253,10 @@ export function gavetas(ctx, { atual, caminho } = {}) {
   <div class="gaveta__corpo" data-carrinho-gaveta><p class="carrinho__vazio">A carregar…</p></div>
 </dialog>
 <dialog class="folha-procura" data-gaveta="procura" aria-label="Procurar">
-  <form class="folha-procura__campo" role="search" action="${u(ctx, '/loja/')}" data-procura>
+  <form class="folha-procura__campo" role="search" action="${u(ctx, '/procurar/')}" data-procura>
     ${icone('procurar')}
     <label class="so-leitor" for="procura-folha">Procurar na loja</label>
-    <input id="procura-folha" type="search" name="q" placeholder="Procurar peças…" autocomplete="off" enterkeyhint="search" spellcheck="false">
+    <input id="procura-folha" type="search" name="q" placeholder="Procurar peças e presentes…" autocomplete="off" enterkeyhint="search" spellcheck="false">
     <button class="topo__botao" type="button" data-fechar aria-label="Fechar a procura">${icone('fechar')}</button>
     <div class="procura__resultados" data-resultados hidden></div>
   </form>
