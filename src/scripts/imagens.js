@@ -3,8 +3,7 @@
 import { BASE } from './estado.js';
 
 export function srcDaPeca(p, cor, w = 480) {
-  // (nos Personalizados, a fotografia vem à frente; noutra cor, a do estúdio)
-  if (p?.imagem?.tipo === 'foto' && (p.tresD === false || !cor || cor === p.cor)) {
+  if (p?.imagem?.tipo === 'foto') {
     const f = p.imagem.ficheiros;
     return `${BASE}/assets/fotos/${f[String(w)] || f['480']}`;
   }

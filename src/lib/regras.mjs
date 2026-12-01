@@ -48,7 +48,8 @@
  * «NÃO FOI DITO» E NULL SÃO O MESMO. E o vazio testa-se ANTES de converter: Number(null) é 0, e 0 é uma escolha.
  *
  * OS PERSONALIZADOS (1 dez 2026, docs/PERSONALIZADOS.md): a segunda linha da loja. Uma peça da categoria
- * «personalizados» só se vende (o aluguer nela é um aviso, e o gerador não o publica); as ocasiões da página
+ * «personalizados» só se vende (o aluguer nela é um aviso, e o gerador não o publica) e só aparece com fotografias
+ * (nunca em 3D: sem fotografia fica fora do site); as ocasiões da página
  * /personalizados/ são os `temas` dessa categoria; uma peça diz em quais aparece (`temas`); o que o cliente escreve é o
  * `personalizavel` (`rotulo`, `maxLetras`, `exemplo` e até 3 `extras`); o envio por correio (`entregas.envioCorreio`) só
  * se oferece com o preço posto (null: desligado).
@@ -202,10 +203,11 @@ export const dataValida = (v) => /^\d{4}-\d{2}-\d{2}$/.test(texto(v)) && !Number
 export const RE_FOCO = /^(\d{1,3})% (\d{1,3})%$/;
 export const focoValido = (f) => { const m = RE_FOCO.exec(String(f ?? '')); return Boolean(m) && Number(m[1]) <= 100 && Number(m[2]) <= 100; };
 
-/** Uma peça tem 3D (as fotografias do estúdio, o visualizador): o modelo, a cena de um cenário ou o texto recortado. */
-export const temTresD = (p) => eObjecto(p) && Boolean(p.modelo3d || p.cena3d || p.texto3d);
-/** Uma peça dos Personalizados (a linha vem da categoria): só se vende. */
+/** Uma peça dos Personalizados (a linha vem da categoria): só se vende, e só com fotografias. */
 export const ePersonalizado = (p) => eObjecto(p) && p.categoria === PERSONALIZADOS;
+/** Uma peça tem 3D (as fotografias do estúdio, o visualizador): o modelo, a cena de um cenário ou o texto recortado. Os
+    Personalizados nunca têm (o Renato, 1 dez 2026: «nos artigos personalizados não é para fazer o 3D»). */
+export const temTresD = (p) => eObjecto(p) && !ePersonalizado(p) && Boolean(p.modelo3d || p.cena3d || p.texto3d);
 /** As ocasiões da página /personalizados/: os `temas` da categoria «personalizados» ([{ id, nome }]). */
 export function temasDe(categorias) {
   const c = Array.isArray(categorias) ? categorias.find((x) => eObjecto(x) && x.id === PERSONALIZADOS) : null;
@@ -480,14 +482,16 @@ function regrasPeca(id, p, { produtos, idsCategorias, idsOcasioes, idsTemas, fot
     else if (fotosIndice && !eObjecto(fotosIndice[f])) avisa(`foto:${f}:sem-descricao`, `fotos.${i}`, 'Falta a descrição desta fotografia.', { lembrete: true, foto: f });
   });
   const fotosQueHa = ficheirosFotos ? fotos.filter((f) => ficheirosFotos.has(f)) : fotos;
-  if (!temTresD(p) && !fotosQueHa.length) esconder('sem-imagem', 'fotos', 'Junte pelo menos uma fotografia: sem ela a peça fica fora do site.');
+  // um personalizado aparece como nas fotografias dela (nunca em 3D): sem nenhuma, fica fora do site
+  if (ePersonalizado(p)) { if (!fotosQueHa.length) esconder('personalizado:sem-fotografia', 'fotos', 'Um personalizado precisa de pelo menos uma fotografia.'); }
+  else if (!temTresD(p) && !fotosQueHa.length) esconder('sem-imagem', 'fotos', 'Junte pelo menos uma fotografia: sem ela a peça fica fora do site.');
   // onde aparece
   if (Array.isArray(p.ocasioes)) p.ocasioes.forEach((o, i) => { if (idsOcasioes.size && !idsOcasioes.has(o)) avisa(`ocasiao:${o}`, `ocasioes.${i}`, `A ocasião «${o}» não existe.`); });
-  // as ocasiões dos Personalizados em que aparece (uma peça de festa que se vende também pode lá estar)
+  // as ocasiões dos Personalizados em que aparece (só os personalizados: as peças de festa ficam nas Festas)
   if (p.temas != null && (!Array.isArray(p.temas) || p.temas.some((t) => typeof t !== 'string'))) avisa('temas:forma', 'temas', 'As ocasiões dos Personalizados não têm a forma certa.');
   else if (Array.isArray(p.temas)) {
     p.temas.forEach((t, i) => { if (idsTemas && !idsTemas.has(t)) avisa(`tema:${t}`, `temas.${i}`, `A ocasião «${t}» não existe nos Personalizados.`); });
-    if (p.temas.length && !podeComprar(p)) avisa('temas:sem-venda', 'temas', 'Só as peças que se vendem aparecem nos Personalizados.');
+    if (p.temas.length && !ePersonalizado(p)) avisa('temas:so-personalizados', 'temas', 'As ocasiões são só para os personalizados.');
   }
   if (p.publicado != null && typeof p.publicado !== 'boolean') avisa('publicado', 'publicado', '«Publicado no site» é sim ou não.');
   if (p.destaque != null && typeof p.destaque !== 'boolean') avisa('destaque', 'destaque', '«Em destaque» é sim ou não.');

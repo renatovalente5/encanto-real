@@ -11,10 +11,11 @@
 // - o selo «Poupa …» de um cenário faz a conta (um selo escrito com outra poupança não passa para o site);
 // - o telefone da loja aparece nos Contactos e nos Termos, com a nota do custo da chamada;
 // - um conteúdo que bloqueia (uma categoria sem nome) pára o build;
-// - os Personalizados (docs/PERSONALIZADOS.md): o envio por correio com o preço do dono (a ficha e as entregas dizem-no),
-//   um personalizado com um aluguer escrito (aviso, e o aluguer não chega ao catálogo), uma peça com um campo a mais
-//   estragado (fica fora), uma peça nova com «A frase», um campo a mais e a ocasião «Casa e família» (que passa a ter
-//   botão e lugar no rodapé); e as regras do conteúdo, uma a uma.
+// - os Personalizados (docs/PERSONALIZADOS.md), com peças de ensaio (as da loja podem não estar lá): só com
+//   fotografias, nunca em 3D (um modelo escrito num não conta, e sem fotografia fica fora); o envio por correio com o
+//   preço do dono (a ficha e as entregas dizem-no); um aluguer escrito num (aviso, e não chega ao catálogo); um campo a
+//   mais estragado (fica fora); «A frase», um campo a mais e a ocasião «Casa e família» (botão e rodapé); sem nenhum,
+//   a página diz que estão a chegar (com o WhatsApp) e o início não tem o bloco; e as regras do conteúdo, uma a uma.
 // As peças do site em que as provas se apoiam publicam-se na cópia, seja qual for o «Publicado no site» de hoje.
 // Com PLAYWRIGHT=<pasta do playwright>, abre a ficha da peça nova no Chromium e no WebKit e junta-a ao carrinho.
 import { cp, mkdir, readFile, writeFile, symlink, rm, readdir } from 'node:fs/promises';
@@ -88,18 +89,21 @@ await publicar('arco-triplo-real', { fotos: ['arco-na-festa'] });
 await publicar('cenario-jardim', { selo: 'Poupa 99 €' });
 // o telefone da loja
 await gravarJ('content/site.json', { ...(await lerJ('content/site.json')), telefone: '253 000 000' });
-// os Personalizados: o correio com preço; o quadro com um aluguer escrito à mão; uma peça com um campo a mais estragado;
-// uma peça nova com a frase, a data e a ocasião «Casa e família» (com uma fotografia)
+// os Personalizados: o correio com preço; uma peça com um campo a mais estragado; uma sem fotografia (com um modelo 3D,
+// que nos Personalizados não conta); uma com a frase, a data, a ocasião «Casa e família», um aluguer escrito à mão e um
+// modelo 3D (fica com a fotografia, sem 3D e sem aluguer)
 await gravarJ('content/entregas.json', { ...(await lerJ('content/entregas.json')), envioCorreio: { nome: 'Envio por correio', preco: 4.5, gratisAcima: 60 } });
-await publicar('quadro-primeiro-ano', { aluguer: { preco: 10, caucao: 0, stock: 1 } });
-await publicar('enfeite-primeiro-natal');
+await gravarJ('content/produtos/postal-teste.json', {
+  nome: 'Postal de Teste', resumo: 'Um personalizado sem fotografia, só com um modelo 3D.', categoria: 'personalizados', venda: { preco: 5, prazo: 3 },
+  modelo3d: { id: 'arco-simples' }, temas: ['natal'],
+});
 await gravarJ('content/produtos/caneca-teste.json', {
   nome: 'Caneca de Teste', resumo: 'Uma caneca com um campo a mais estragado.', categoria: 'personalizados', venda: { preco: 12, prazo: 5 },
   personalizavel: { maxLetras: 10, exemplo: 'Rui', extras: [{ id: 'Ano!', rotulo: 'O ano', maxLetras: 4 }] }, fotos: ['mesa-teste-1'], temas: ['natal'],
 });
 await gravarJ('content/produtos/placa-teste.json', {
   nome: 'Placa de Teste', resumo: 'Uma placa com uma frase e a data, criada no painel.', categoria: 'personalizados', material: 'Madeira',
-  venda: { preco: 18, prazo: 5 }, fundo: 'areia', fotos: ['mesa-teste-2'], temas: ['casa'],
+  venda: { preco: 18, prazo: 5 }, aluguer: { preco: 10, caucao: 0, stock: 1 }, modelo3d: { id: 'arco-simples' }, fundo: 'areia', fotos: ['mesa-teste-2'], temas: ['casa', 'bebe'],
   personalizavel: { rotulo: 'A frase', maxLetras: 40, exemplo: 'Que nunca nos falte fé', extras: [{ id: 'data', rotulo: 'A data', exemplo: '2026', maxLetras: 10 }] },
 });
 
@@ -165,15 +169,16 @@ prova(existsSync(S('loja/arco-simples/index.html')) && !(await ler('loja/arco-si
 const arcoHtml = await ler('loja/arco-triplo-real/index.html');
 prova(arcoHtml.includes('data-foto="arco-na-festa"') && arcoHtml.includes('data-vista="3d"') && arcoHtml.indexOf('data-vista="escala"') < arcoHtml.indexOf('data-foto="arco-na-festa"'), 'a fotografia de uma peça com 3D vem depois das vistas');
 
-// os Personalizados
-const enfeite = await ler('loja/enfeite-primeiro-natal/index.html');
-prova(enfeite.includes('Envio por correio por 4,50 € (grátis a partir de 60 €), ou levantamento grátis em Esposende.'), 'com o preço do correio, a ficha diz o envio por correio');
-prova((await ler('ajuda/entregas/index.html')).includes('<strong>Personalizados:</strong> envio por correio para todo o país, 4,50 € (grátis a partir de 60 €), ou levantamento em Esposende.'), 'e as entregas também');
-const quadro = cat.produtos.find((p) => p.id === 'quadro-primeiro-ano');
-prova(quadro && quadro.aluguer === null && /Os personalizados só se vendem: tire o aluguer/.test(avisosDoBuild), `um aluguer num personalizado: aviso, e não chega ao catálogo (${JSON.stringify(quadro?.aluguer)})`);
-prova(!(await ler('loja/quadro-primeiro-ano/index.html')).includes('value="aluguer"'), 'e a ficha não o aluga');
-prova(!existsSync(S('loja/caneca-teste/index.html')) && !cat.produtos.some((p) => p.id === 'caneca-teste'), 'um campo a mais estragado tira a peça do site');
+// os Personalizados: só fotografias
 const placa = await ler('loja/placa-teste/index.html');
+const pPlaca = cat.produtos.find((p) => p.id === 'placa-teste');
+prova(pPlaca?.tresD === false && pPlaca.imagem?.tipo === 'foto' && !placa.includes('data-ver-3d') && !placa.includes('data-vista="3d"') && !placa.includes('/media/produtos/placa-teste/'), 'um personalizado só com a fotografia: sem 3D, mesmo com um modelo escrito');
+prova(/<img[^>]*class="img-foto galeria__imagem"[^>]*src="\/assets\/fotos\/mesa-teste-2-/.test(placa) && /\/assets\/fotos\/mesa-teste-2-[0-9a-f]{10}-partilha\.jpg/.test(placa.match(/<meta property="og:image" content="([^"]+)"/)?.[1] || ''), 'a fotografia na ficha e na partilha');
+prova(!existsSync(S('loja/postal-teste/index.html')) && !cat.produtos.some((p) => p.id === 'postal-teste') && /Um personalizado precisa de pelo menos uma fotografia\./.test(avisosDoBuild), 'um personalizado sem fotografia fica fora do site');
+prova(placa.includes('Envio por correio por 4,50 € (grátis a partir de 60 €), ou levantamento grátis em Esposende.'), 'com o preço do correio, a ficha diz o envio por correio');
+prova((await ler('ajuda/entregas/index.html')).includes('<strong>Personalizados:</strong> envio por correio para todo o país, 4,50 € (grátis a partir de 60 €), ou levantamento em Esposende.'), 'e as entregas também');
+prova(pPlaca?.aluguer === null && /Os personalizados só se vendem: tire o aluguer/.test(avisosDoBuild) && !placa.includes('value="aluguer"'), `um aluguer num personalizado: aviso, e não chega ao catálogo nem à ficha (${JSON.stringify(pPlaca?.aluguer)})`);
+prova(!existsSync(S('loja/caneca-teste/index.html')) && !cat.produtos.some((p) => p.id === 'caneca-teste'), 'um campo a mais estragado tira a peça do site');
 prova(/<label class="opcao__rotulo" for="texto-nome">A frase /.test(placa) && placa.includes('<label class="opcao__rotulo" for="extra-data">A data</label>') && placa.includes('maxlength="10"'), 'a peça nova: «A frase» e o campo a mais, com o máximo de letras');
 const pers = await ler('personalizados/index.html');
 prova(pers.includes('data-tema="casa"') && pers.includes('data-produto="placa-teste"'), 'a ocasião «Casa e família» ganha botão quando tem peças');
@@ -182,9 +187,11 @@ prova((await ler('index.html')).includes('href="/personalizados/#tema=casa"'), '
 // as regras do conteúdo, uma a uma (as mesmas do painel)
 const base = { categorias: await lerJ('content/categorias.json'), entregas: await lerJ('content/entregas.json') };
 const chaves = (dados) => validar(dados).map((p) => `${p.classe} ${p.chave}`);
-const comPeca = (p) => chaves({ categorias: base.categorias, produtos: { x: { nome: 'X', resumo: 'Uma peça.', categoria: 'personalizados', venda: { preco: 9, prazo: 5 }, modelo3d: { id: 'x' }, ...p } } });
+const comPeca = (p) => chaves({ categorias: base.categorias, produtos: { x: { nome: 'X', resumo: 'Uma peça.', categoria: 'personalizados', venda: { preco: 9, prazo: 5 }, fotos: ['x'], ...p } } });
 prova(comPeca({ temas: ['natal', 'feriados'] }).includes('avisa peca:x:tema:feriados'), 'uma ocasião que não existe nos Personalizados: aviso');
-prova(comPeca({ aluguer: null, venda: null, temas: ['natal'] }).includes('avisa peca:x:temas:sem-venda'), 'nos Personalizados só as peças que se vendem');
+prova(comPeca({ categoria: 'figuras-e-letras', temas: ['natal'] }).includes('avisa peca:x:temas:so-personalizados'), 'as ocasiões são só dos personalizados');
+prova(comPeca({ fotos: [], modelo3d: { id: 'x' } }).includes('neutraliza peca:x:personalizado:sem-fotografia') && !comPeca({ fotos: [], modelo3d: { id: 'x' } }).includes('neutraliza peca:x:sem-imagem'), 'um personalizado sem fotografia: fora do site (o 3D não conta)');
+prova(!comPeca({}).some((k) => k.includes('sem-fotografia') || k.includes('sem-imagem')), 'com uma fotografia, nada a dizer');
 prova(comPeca({ aluguer: { preco: 5, stock: 1 } }).includes('avisa peca:x:personalizado:aluguer') && comPeca({ venda: null, aluguer: { preco: 5, stock: 1 } }).includes('neutraliza peca:x:personalizado:so-aluguer'), 'um personalizado com aluguer: aviso; só com aluguer: fora do site');
 const extra = (x) => comPeca({ personalizavel: { maxLetras: 12, exemplo: 'Tomás', extras: [x] } });
 prova(extra({ id: 'ano', rotulo: 'O ano', maxLetras: 4, exemplo: '2026', numerico: true }).every((k) => !k.includes('extras')), 'um campo a mais certo: nada a dizer');
@@ -235,6 +242,19 @@ if (process.env.PLAYWRIGHT) {
     await b.close();
   }
 }
+
+// sem nenhum personalizado no site: a página diz que estão a chegar (com o WhatsApp), e o início não tem o bloco
+for (const f of await readdir(join(T, 'content/produtos'))) {
+  const p = await lerJ(`content/produtos/${f}`);
+  if (p.categoria === 'personalizados') await gravarJ(`content/produtos/${f}`, { ...p, publicado: false });
+}
+r = correr('node', ['src/build.mjs', '--saida=_site3']);
+prova(r.status === 0, `build sem personalizados: ${r.stderr}`);
+const lerVazio = async (f) => (existsSync(join(T, '_site3', f)) ? readFile(join(T, '_site3', f), 'utf8') : '');
+const semNenhum = await lerVazio('personalizados/index.html');
+const { whatsapp } = await lerJ('content/site.json');
+prova(semNenhum.includes('Os personalizados estão a chegar.') && semNenhum.includes(`href="https://wa.me/${whatsapp}"`) && !semNenhum.includes('class="cartao"'), 'sem nenhum personalizado: a página diz que estão a chegar, com o WhatsApp');
+prova(!(await lerVazio('index.html')).includes('id="t-personalizados"'), 'e o início não tem o bloco dos Personalizados');
 
 // um conteúdo que bloqueia pára o build (e o site fica como estava)
 const cats = await lerJ('content/categorias.json');

@@ -26,9 +26,7 @@ function iniciar() {
   const imagem = ficha.querySelector('.galeria__imagem');
   const contentor3d = ficha.querySelector('[data-visor]');
   let visor = null;
-  // a vista que a galeria abre: a do estúdio, ou (nos Personalizados) a fotografia verdadeira
-  const primeira = ficha.querySelector('.galeria__miniaturas [aria-pressed="true"]');
-  let vistaAtual = primeira?.dataset.vista === 'foto' ? `foto:${primeira.dataset.foto}` : 'principal';
+  let vistaAtual = 'principal';
 
   // os campos a mais de uma peça personalizada (o ano do enfeite): { ano: '2026' }
   const extrasDe = () => Object.fromEntries([...form.querySelectorAll('[data-extra]')].map((i) => [i.dataset.extra, i.value.trim()]));
@@ -196,8 +194,7 @@ function iniciar() {
 
   form.addEventListener('change', (e) => {
     const n = e.target.name;
-    // a fotografia verdadeira só mostra uma cor: ao escolher outra, passa à do estúdio nessa cor
-    if (n === 'cor' && tresD && (vistaAtual === 'principal' || vistaAtual.startsWith('foto:'))) mostrarImagem('principal', e.target.value);
+    if (n === 'cor' && tresD && vistaAtual === 'principal') mostrarImagem('principal', e.target.value);
     // o número escolhido só se vê em 3D (as fotografias são do «1»)
     if (n === 'digito' && tresD && vistaAtual !== '3d') abrir3d();
     else if (['cor', 'tamanho', 'digito'].includes(n) && vistaAtual === '3d') atualizar3d(n !== 'cor');

@@ -11,13 +11,21 @@ painel) lê e escreve. Onde não disser nada, vale o `docs/ENCOMENDAS.md`.
 - **Personalizados**: presentes feitos à medida, SÓ PARA COMPRAR (nunca aluguer, nem datas, nem caução).
 - A linha de uma peça vem da categoria: `categoria: "personalizados"` → Personalizados; as outras → Festas. Uma peça
   personalizada tem `venda` e NÃO tem `aluguer` (o painel e as regras do conteúdo recusam um aluguer nela).
+- **Os Personalizados nunca têm 3D** (o Renato, 1 dez 2026: «nos artigos personalizados não é para fazer o 3D», «É só
+  para meteres os artigos como nas fotos que ela manda»): nada de visualizador, miniaturas «3D» nem imagens do estúdio.
+  As imagens são só as fotografias (`media/fotos` + `content/fotos.json` + `scripts/fotos.py`, as do painel); um
+  personalizado sem fotografia não vai para o site. Os campos para escrever ficam, sem pré-visualização. Um `modelo3d`
+  escrito num personalizado não conta (`temTresD` é falso). As peças das Festas não aparecem nos Personalizados (o
+  Nome em MDF fica só nas Festas, com o 3D dele).
 
 ## 2. O conteúdo (content/)
 
 - `categorias.json`, a categoria `personalizados`, ganha `temas: [{ id, nome }]` — as ocasiões da página
   `/personalizados/` (hoje: `bebe` «Bebé», `natal` «Natal», `casa` «Casa e família», `nomes` «Nomes»).
 - `produtos/<id>.json` de um personalizado:
-  - `temas: ["natal"]` — os ids das ocasiões onde aparece (um ou mais; sem nenhum, só em «Tudo»).
+  - `temas: ["natal"]` — os ids das ocasiões onde aparece (um ou mais; sem nenhum, só em «Tudo»). Só nos
+    personalizados.
+  - `fotos: ["casinha-com-flores"]` — pelo menos uma (a primeira é a do cartão, da ficha e da partilha).
   - `personalizavel` — o que o cliente escreve:
     `{ "rotulo": "O nome", "maxLetras": 12, "exemplo": "Tomás", "extras": [{ "id": "ano", "rotulo": "O ano", "exemplo": "2026", "maxLetras": 4, "numerico": true }] }`.
     `rotulo` é o do campo principal (por omissão «O nome»; a casinha: «A frase», até 40). Os `extras` são campos a mais
@@ -44,13 +52,14 @@ painel) lê e escreve. Onde não disser nada, vale o `docs/ENCOMENDAS.md`.
 ## 4. O que cada peça faz
 
 - **O site**: a pílula «Festas | Personalizados» no topo, o menu do telemóvel com as duas linhas, `/personalizados/` com
-  as ocasiões, a ficha de um personalizado (só «Comprar», os campos, o prazo, a linha do envio, «Outros
+  as ocasiões, a ficha de um personalizado (as fotografias, só «Comprar», os campos, o prazo, a linha do envio, «Outros
   personalizados»), o bloco na página inicial, o rodapé com as duas colunas, `/loja/personalizados/` → `/personalizados/`
-  (página de reencaminhamento), o envio por correio no finalizar quando se oferece.
+  (página de reencaminhamento), o envio por correio no finalizar quando se oferece. Sem nenhum personalizado no site, a
+  página diz que estão a chegar e como encomendar (o WhatsApp), e o bloco da página inicial não aparece.
 - **O Worker**: os campos (§3), a `personalizacao` na encomenda e nos emails, o envio por correio no `/checkout`.
-- **O painel**: «Nova peça» pergunta a linha (Festas: como hoje; Personalizado: só venda, com os campos e as
-  ocasiões); a ficha de um personalizado edita o rótulo, o máximo de letras, o exemplo, os extras e as ocasiões, e não
-  mostra o aluguer; «Loja › Entregas» ganha o «Envio por correio» (preço, vazio = desligado, e grátis a partir de); a ficha
+- **O painel**: «Nova peça» pergunta a linha (Festas: como hoje; Personalizado: só venda, com as fotografias, os campos
+  e as ocasiões); a ficha de um personalizado edita as fotografias, o rótulo, o máximo de letras, o exemplo, os extras e
+  as ocasiões, e não mostra o aluguer nem nada do 3D; «Loja › Entregas» ganha o «Envio por correio» (preço, vazio = desligado, e grátis a partir de); a ficha
   de uma encomenda mostra a `personalizacao` de cada linha. As regras do conteúdo vêm do site (`src/lib/regras.mjs`, a
   cópia byte a byte em `estatico/js/regras.js`).
 
@@ -59,8 +68,11 @@ painel) lê e escreve. Onde não disser nada, vale o `docs/ENCOMENDAS.md`.
 - **As regras do conteúdo** (`src/lib/regras.mjs`, a cópia do painel), pela chave e pela classe:
   - as ocasiões da categoria: `categoria:<id>:temas:forma` e `categoria:<id>:temas.<n>:forma` (bloqueia: sem a forma
     de lista, sem código, repetidas); `categoria:<id>:tema:<tema>:nome` (avisa: vazio ou mais de 30 letras);
-  - as de uma peça: `peca:<id>:temas:forma`, `peca:<id>:tema:<tema>` (não existe) e `peca:<id>:temas:sem-venda` (só
-    as peças que se vendem aparecem nos Personalizados), todas avisa;
+  - as de uma peça: `peca:<id>:temas:forma`, `peca:<id>:tema:<tema>` (não existe) e `peca:<id>:temas:so-personalizados`
+    (uma peça das Festas com ocasiões), todas avisa;
+  - a fotografia: `peca:<id>:personalizado:sem-fotografia` (neutraliza, «Um personalizado precisa de pelo menos uma
+    fotografia.»; num personalizado é esta, e não a `peca:<id>:sem-imagem` das outras peças), e `temTresD` é falso num
+    personalizado (o modelo 3D escrito nele não conta);
   - o aluguer num personalizado: `peca:<id>:personalizado:aluguer` (avisa; o gerador não o publica e o Worker nunca o
     aluga) e `peca:<id>:personalizado:so-aluguer` (neutraliza: sem venda);
   - o que se escreve: `peca:<id>:personalizavel.rotulo` (avisa, até 30 letras); `peca:<id>:personalizavel.extras`

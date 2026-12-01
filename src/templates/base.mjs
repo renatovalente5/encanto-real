@@ -2,7 +2,7 @@
 import { h, raw, attrs, json, esc } from '../lib/html.mjs';
 import { sprite, icone } from './icones.mjs';
 import { euros, precoDesde, podeAlugar, podeComprar } from '../scripts/regras.js';
-import { PERSONALIZADOS, categoriasDasFestas, fotoAFrente, nosPersonalizados } from '../scripts/linhas.js';
+import { PERSONALIZADOS, categoriasDasFestas, nosPersonalizados } from '../scripts/linhas.js';
 import { ACABAMENTOS } from '../3d/acabamentos.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,11 +29,10 @@ export function imgFoto(ctx, foto, { sizes, prioridade = false, alt, classe } = 
   })}>`;
 }
 
-// a imagem de uma peça: a do estúdio 3D (na cor pedida) ou, numa peça sem 3D, a primeira fotografia. Nos Personalizados
-// a fotografia verdadeira vem à frente, a não ser que se peça outra cor (a fotografia só mostra uma)
+// a imagem de uma peça: a do estúdio 3D (na cor pedida) ou, numa peça sem 3D (e todos os Personalizados), a primeira
+// fotografia
 export function imgProduto(ctx, prod, { vista = 'principal', cor = prod.cor, sizes = '(min-width: 1000px) 25vw, 50vw', prioridade = false, alt, classe } = {}) {
-  const foto = prod._fotos?.length && (prod._tresD === false || (fotoAFrente(prod, true) && vista === 'principal' && cor === prod.cor));
-  if (foto) return imgFoto(ctx, prod._fotos[0], { sizes, prioridade, alt: alt ?? prod.nome, classe });
+  if (prod._tresD === false && prod._fotos?.length) return imgFoto(ctx, prod._fotos[0], { sizes, prioridade, alt: alt ?? prod.nome, classe });
   const ws = [480, 800, 1200];
   const nomeCor = prod.combinacoes ? prod.combinacoes.find((c) => c.id === cor)?.nome : ACABAMENTOS[cor]?.nome;
   const texto = alt ?? (prod.categoria === 'cenarios' ? `${prod.nome}: ${prod.resumo}` : `${prod.nome}${nomeCor ? ', ' + nomeCor.toLowerCase() : ''}`);
@@ -71,7 +70,7 @@ export const fundoDe = (prod) => FUNDOS[prod.fundo] || FUNDOS.areia;
 // feito pelo scripts/partilha.py; enquanto não existir, a fotografia WebP 1200×1500 (o testar.mjs avisa).
 export function ogDaFotografia(ctx, { produto, cor, fundo, cena, alt }) {
   const p = produto && ctx.dados.porId[produto];
-  if (p && (p._tresD === false || fotoAFrente(p, true)) && p._fotos?.length) return { imagem: `${ctx.siteUrl}${ctx.base}/assets/fotos/${p._fotos[0].ficheiros.partilha}`, largura: 1200, altura: 630, alt };
+  if (p && p._tresD === false && p._fotos?.length) return { imagem: `${ctx.siteUrl}${ctx.base}/assets/fotos/${p._fotos[0].ficheiros.partilha}`, largura: 1200, altura: 630, alt };
   const jpg = partilhaFicheiro({ produto, cor, fundo, cena });
   if (existsSync(join(ctx.raiz, jpg))) return { imagem: `${ctx.siteUrl}${ctx.base}${jpg}`, largura: 1200, altura: 630, alt };
   if (cena) return { imagem: `${ctx.siteUrl}${ctx.base}/media/cenas/${cena}-largo-1600.webp`, largura: 1600, altura: 900, alt };
