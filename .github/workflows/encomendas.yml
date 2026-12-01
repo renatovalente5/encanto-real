@@ -1,0 +1,36 @@
+# As provas do Worker das encomendas e dos pagamentos (worker/encomendas: npm test, sem rede e sem dependências), a cada
+# mudança nele ou nas regras do site que ele importa (src/scripts/regras.js). O Worker publica-se à parte, com o
+# wrangler (worker/encomendas/README.md). Fica fora do pre-visualizacao.yml: os passos desse são os que o painel imita.
+name: Encomendas
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'src/scripts/regras.js'
+      - '.github/workflows/encomendas.yml'
+  pull_request:
+    paths:
+      - 'worker/**'
+      - 'src/scripts/regras.js'
+      - '.github/workflows/encomendas.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  provar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Provar o Worker das encomendas
+        working-directory: worker/encomendas
+        run: npm test
