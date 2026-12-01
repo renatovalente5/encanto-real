@@ -31,7 +31,8 @@
   },
   "envioCorreio": {
     "nome": "Envio por correio",
-    "preco": 4.5
+    "preco": null,
+    "gratisAcima": null
   },
   "aluguer": {
     "levantamento": "na véspera da festa",

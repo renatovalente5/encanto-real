@@ -5,7 +5,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { poupancaCenario, euros } from '../scripts/regras.js';
-import { FICHEIROS, PASTAS, validar, neutralizar, bloqueios, temTresD, noSite, fotosDe, ordemDe, corPrincipal } from './regras.mjs';
+import { FICHEIROS, PASTAS, validar, neutralizar, bloqueios, temTresD, noSite, fotosDe, ordemDe, corPrincipal, ePersonalizado, eObjecto, texto } from './regras.mjs';
 
 const lerJson = async (f) => JSON.parse(await readFile(f, 'utf8'));
 const lerTexto = async (f) => (existsSync(f) ? readFile(f, 'utf8') : null);
@@ -28,6 +28,8 @@ export async function carregar(raiz, { aberta = false, avisar = () => {} } = {})
   const fora = neutralizar(problemas);
 
   const categorias = JSON.parse(textos.categorias);
+  // as ocasiões dos Personalizados sem nome não aparecem (as regras avisam)
+  for (const c of categorias) if (Array.isArray(c.temas)) c.temas = c.temas.filter((t) => eObjecto(t) && texto(t.nome));
   const ocasioes = JSON.parse(textos.ocasioes);
   const cupoes = JSON.parse(textos.cupoes).filter((_, i) => !fora.cupoes.has(i));
   const entregas = JSON.parse(textos.entregas);
@@ -46,6 +48,9 @@ export async function carregar(raiz, { aberta = false, avisar = () => {} } = {})
     if (p === null || typeof p !== 'object' || Array.isArray(p)) continue;
     p.id = id;
     p.cor = corPrincipal(p);
+    // um personalizado só se vende (docs/PERSONALIZADOS.md): um aluguer escrito nele não chega ao site nem ao Worker
+    if (ePersonalizado(p) && p.aluguer != null) p.aluguer = null;
+    if (p.temas != null && !Array.isArray(p.temas)) p.temas = null;
     const semFoto = fora.fotos.get(id) || new Set();
     p._fotos = fotosDe(p).filter((f) => !semFoto.has(f)).map((nome) => {
       const m = manifesto[nome];

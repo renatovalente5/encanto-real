@@ -46,6 +46,12 @@
  * }
  *
  * «NÃO FOI DITO» E NULL SÃO O MESMO. E o vazio testa-se ANTES de converter: Number(null) é 0, e 0 é uma escolha.
+ *
+ * OS PERSONALIZADOS (1 dez 2026, docs/PERSONALIZADOS.md): a segunda linha da loja. Uma peça da categoria
+ * «personalizados» só se vende (o aluguer nela é um aviso, e o gerador não o publica); as ocasiões da página
+ * /personalizados/ são os `temas` dessa categoria; uma peça diz em quais aparece (`temas`); o que o cliente escreve é o
+ * `personalizavel` (`rotulo`, `maxLetras`, `exemplo` e até 3 `extras`); o envio por correio (`entregas.envioCorreio`) só
+ * se oferece com o preço posto (null: desligado).
  */
 
 /* ------------------------------------------------------------------ */
@@ -112,10 +118,17 @@ export const LIMITES = Object.freeze({
 export const TAMANHOS = Object.freeze({
   nome: 60, resumo: 220, material: 80, selo: 24, nomeCategoria: 40, frase: 160, nomeOcasiao: 30, descricaoSite: 160,
   morada: 120, localidade: 60, nomeEmpresa: 120, email: 120, url: 200, alt: 200, nomeFoto: 80, codigoCupao: 20,
-  descricaoCupao: 120, nomeZona: 40, ondeZona: 120, horario: 80, nomeOficina: 80, exemplo: 40,
+  descricaoCupao: 120, nomeZona: 40, ondeZona: 120, horario: 80, nomeOficina: 80, exemplo: 40, rotulo: 30, nomeTema: 30,
 });
 
-export const TECTOS = Object.freeze({ produtoBytes: 64 * 1024 });
+export const TECTOS = Object.freeze({ produtoBytes: 64 * 1024, extras: 3 });
+
+/* Os Personalizados (docs/PERSONALIZADOS.md). A mesma constante está em src/scripts/regras.js (o site e o Worker), que
+   não pode importar este ficheiro. */
+export const PERSONALIZADOS = 'personalizados';
+export const ROTULO_POR_OMISSAO = 'O nome';
+/** O código de um campo a mais (o «ano» do enfeite): letras minúsculas, algarismos e hífens, a começar por uma letra. */
+export const RE_EXTRA = /^[a-z][a-z0-9-]{0,19}$/;
 
 /* ------------------------------------------------------------------ */
 /* Ajudas                                                              */
@@ -142,8 +155,9 @@ export const RE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const slugValido = (s) => typeof s === 'string' && s.length <= 100 && RE_SLUG.test(s);
 export const nomeDeFotoValido = (n) => typeof n === 'string' && n.length <= TAMANHOS.nomeFoto && RE_SLUG.test(n);
 
-/* Os endereços que uma peça nova não pode ter (as categorias e as páginas da loja vivem em /loja/<id>/). */
-export const ENDERECOS_RESERVADOS = Object.freeze(['loja', 'carrinho', 'finalizar', 'obrigado', 'conta', 'favoritos', 'monta', 'inspiracao', 'ajuda', 'sobre', 'contactos', 'termos', 'privacidade', 'propostas', 'media', 'assets', 'admin']);
+/* Os endereços que uma peça nova não pode ter (as categorias e as páginas da loja vivem em /loja/<id>/; a
+   /loja/personalizados/ de antes reencaminha para /personalizados/; a procura é /procurar/). */
+export const ENDERECOS_RESERVADOS = Object.freeze(['loja', 'carrinho', 'finalizar', 'obrigado', 'conta', 'favoritos', 'monta', 'inspiracao', 'ajuda', 'sobre', 'contactos', 'termos', 'privacidade', 'propostas', 'media', 'assets', 'admin', 'personalizados', 'procurar']);
 
 export function gerarSlug(nome, existentes = [], vazio_ = 'peca') {
   const base = String(nome ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -190,6 +204,15 @@ export const focoValido = (f) => { const m = RE_FOCO.exec(String(f ?? '')); retu
 
 /** Uma peça tem 3D (as fotografias do estúdio, o visualizador): o modelo, a cena de um cenário ou o texto recortado. */
 export const temTresD = (p) => eObjecto(p) && Boolean(p.modelo3d || p.cena3d || p.texto3d);
+/** Uma peça dos Personalizados (a linha vem da categoria): só se vende. */
+export const ePersonalizado = (p) => eObjecto(p) && p.categoria === PERSONALIZADOS;
+/** As ocasiões da página /personalizados/: os `temas` da categoria «personalizados» ([{ id, nome }]). */
+export function temasDe(categorias) {
+  const c = Array.isArray(categorias) ? categorias.find((x) => eObjecto(x) && x.id === PERSONALIZADOS) : null;
+  return Array.isArray(c?.temas) ? c.temas.filter((t) => eObjecto(t) && slugValido(t.id)) : [];
+}
+/** O rótulo do campo principal de uma peça personalizável («O nome», «A frase»…). */
+export const rotuloDe = (pe) => texto(pe?.rotulo) || ROTULO_POR_OMISSAO;
 export const noSite = (p) => eObjecto(p) && p.publicado !== false;
 export const podeAlugar = (p) => eObjecto(p?.aluguer);
 export const podeComprar = (p) => eObjecto(p?.venda);
@@ -229,6 +252,7 @@ export function validar(dados, { aberta = false } = {}) {
   const categorias = Array.isArray(lidos.categorias) ? lidos.categorias : null;
   const idsCategorias = new Set((categorias || []).map((c) => c?.id));
   const idsOcasioes = new Set((Array.isArray(lidos.ocasioes) ? lidos.ocasioes : []).map((o) => o?.id));
+  const idsTemas = categorias ? new Set(temasDe(categorias).map((t) => t.id)) : null;
   const fotosIndice = eObjecto(lidos.fotos) ? lidos.fotos : {};
   const ficheirosFotos = Array.isArray(dados.ficheirosFotos) ? new Set(dados.ficheirosFotos) : null;
 
@@ -249,7 +273,7 @@ export function validar(dados, { aberta = false } = {}) {
       if (typeof v === 'string' && v.length > TECTOS.produtoBytes) add({ classe: 'neutraliza', efeito: 'esconder', chave: `peca:${id}:grande`, ficheiro, ecra: 'Peças', id, mensagem: `A peça «${id}» tem texto a mais: fica fora do site.` });
       produtos[id] = valor;
     }
-    for (const [id, p] of Object.entries(produtos)) regrasPeca(id, p, { produtos, idsCategorias: categorias ? idsCategorias : null, idsOcasioes, fotosIndice, ficheirosFotos, add });
+    for (const [id, p] of Object.entries(produtos)) regrasPeca(id, p, { produtos, idsCategorias: categorias ? idsCategorias : null, idsOcasioes, idsTemas, fotosIndice, ficheirosFotos, add });
   }
   return P;
 }
@@ -308,6 +332,14 @@ function regrasEntregas(en, add) {
   preco(en.envioCompra.preco, 'envioCompra.preco', 'O envio das peças compradas');
   preco(en.envioCompra.gratisAcima, 'envioCompra.gratisAcima', 'O envio grátis a partir de', LIMITES.gratis);
   preco(en.gratisZona1Acima, 'gratisZona1Acima', 'A entrega grátis na primeira zona a partir de', LIMITES.gratis);
+  // o envio por correio dos Personalizados: sem a chave, ou com o preço vazio (null), não se oferece
+  const ec = en.envioCorreio;
+  if (ec != null && !eObjecto(ec)) add({ classe: 'avisa', chave: 'entregas:envioCorreio:forma', ficheiro, ecra, campo: 'envioCorreio', mensagem: 'O envio por correio não tem a forma certa: fica desligado.' });
+  else if (ec != null) {
+    if (ec.nome != null && (vazio(ec.nome) || typeof ec.nome !== 'string' || texto(ec.nome).length > TAMANHOS.nomeZona)) add({ classe: 'avisa', chave: 'entregas:envioCorreio.nome', ficheiro, ecra, campo: 'envioCorreio.nome', mensagem: `O nome do envio por correio tem até ${TAMANHOS.nomeZona} letras.` });
+    if (ec.preco != null) preco(ec.preco, 'envioCorreio.preco', 'O envio por correio');
+    if (ec.gratisAcima != null) preco(ec.gratisAcima, 'envioCorreio.gratisAcima', 'O envio por correio grátis a partir de', LIMITES.gratis);
+  }
   const a = en.aluguer;
   const dias = (v, c, nome) => { if (!inteiro(v, LIMITES.dias)) add({ classe: 'avisa', chave: `entregas:aluguer.${c}`, ficheiro, ecra: 'Loja › Aluguer', campo: `aluguer.${c}`, mensagem: `${nome}: um número de dias.` }); };
   dias(a.antecedenciaMinimaDias, 'antecedenciaMinimaDias', 'A antecedência mínima');
@@ -336,6 +368,16 @@ function regrasCategorias(cs, { produtos, add }) {
       if (!eObjecto(p)) add({ classe: 'avisa', chave: `categoria:${c.id}:capa`, ficheiro, ecra, campo: `${i}.capa`, mensagem: 'A peça da capa não existe: escolha outra.' });
       else if (!temTresD(p) && !fotosDe(p).length) add({ classe: 'avisa', chave: `categoria:${c.id}:capa:imagem`, ficheiro, ecra, campo: `${i}.capa`, mensagem: 'A peça da capa não tem imagem: escolha outra.' });
       else if (temTresD(p) && c.capaCor != null && c.capaCor !== (p.cor ?? 'base') && !coresDe(p).includes(c.capaCor)) add({ classe: 'avisa', chave: `categoria:${c.id}:capaCor`, ficheiro, ecra, campo: `${i}.capaCor`, mensagem: 'A cor da capa não é uma das cores dessa peça.' });
+    }
+    // as ocasiões dos Personalizados (os botões da página /personalizados/ e a coluna do rodapé)
+    if (c.temas != null && !Array.isArray(c.temas)) add({ classe: 'bloqueia', chave: `categoria:${c.id}:temas:forma`, ficheiro, ecra, campo: `${i}.temas`, mensagem: 'As ocasiões não têm a forma certa.' });
+    else if (c.temas != null) {
+      const temas = new Set();
+      c.temas.forEach((t, j) => {
+        if (!eObjecto(t) || !slugValido(t.id) || temas.has(t.id)) { add({ classe: 'bloqueia', chave: `categoria:${c.id}:temas.${j}:forma`, ficheiro, ecra, campo: `${i}.temas.${j}.id`, mensagem: `A ocasião ${j + 1} não tem a forma certa.` }); return; }
+        temas.add(t.id);
+        if (vazio(t.nome) || typeof t.nome !== 'string' || texto(t.nome).length > TAMANHOS.nomeTema) add({ classe: 'avisa', chave: `categoria:${c.id}:tema:${t.id}:nome`, ficheiro, ecra, campo: `${i}.temas.${j}.nome`, mensagem: `O nome da ocasião tem até ${TAMANHOS.nomeTema} letras (e não pode ficar vazio).` });
+      });
     }
   });
 }
@@ -384,7 +426,7 @@ function regrasFotos(fs, { ficheirosFotos, add }) {
   }
 }
 
-function regrasPeca(id, p, { produtos, idsCategorias, idsOcasioes, fotosIndice, ficheirosFotos, add }) {
+function regrasPeca(id, p, { produtos, idsCategorias, idsOcasioes, idsTemas, fotosIndice, ficheirosFotos, add }) {
   const ficheiro = ficheiroDoProduto(id);
   const ecra = `Peças › ${texto(p.nome) || id}`;
   const esconder = (regra, campo, mensagem) => add({ classe: 'neutraliza', efeito: 'esconder', chave: `peca:${id}:${regra}`, ficheiro, ecra, id, ...(campo ? { campo } : {}), mensagem });
@@ -415,6 +457,11 @@ function regrasPeca(id, p, { produtos, idsCategorias, idsOcasioes, fotosIndice, 
     if (v.porLetra != null && !dentro(v.porLetra, LIMITES.porLetra)) esconder('venda.porLetra', 'venda.porLetra', 'O preço de cada letra a mais é de 0 € a 100 €.');
     if (v.letrasIncluidas != null && !inteiro(v.letrasIncluidas, LIMITES.letrasIncluidas)) esconder('venda.letrasIncluidas', 'venda.letrasIncluidas', 'As letras incluídas são de 0 a 40.');
   }
+  // um personalizado só se vende (docs/PERSONALIZADOS.md): o aluguer nele não se publica; só com aluguer, fica fora
+  if (ePersonalizado(p) && p.aluguer != null) {
+    if (podeComprar(p)) avisa('personalizado:aluguer', 'aluguer', 'Os personalizados só se vendem: tire o aluguer (no site não aparece).');
+    else esconder('personalizado:so-aluguer', 'venda.preco', 'Os personalizados só se vendem: falta o preço de venda, e a peça fica fora do site até lá.');
+  }
   if (Array.isArray(p.tamanhos)) p.tamanhos.forEach((t, i) => {
     if (!eObjecto(t) || vazio(t.id) || vazio(t.nome)) { esconder(`tamanhos.${i}`, null, 'Um tamanho não tem a forma certa.'); return; }
     if (podeAlugar(p) && t.aluguer != null && !dentro(t.aluguer, LIMITES.preco)) esconder(`tamanhos.${i}.aluguer`, `tamanhos.${i}.aluguer`, `O aluguer do tamanho «${t.nome}» é de 0,50 € a 20 000 €.`);
@@ -436,6 +483,12 @@ function regrasPeca(id, p, { produtos, idsCategorias, idsOcasioes, fotosIndice, 
   if (!temTresD(p) && !fotosQueHa.length) esconder('sem-imagem', 'fotos', 'Junte pelo menos uma fotografia: sem ela a peça fica fora do site.');
   // onde aparece
   if (Array.isArray(p.ocasioes)) p.ocasioes.forEach((o, i) => { if (idsOcasioes.size && !idsOcasioes.has(o)) avisa(`ocasiao:${o}`, `ocasioes.${i}`, `A ocasião «${o}» não existe.`); });
+  // as ocasiões dos Personalizados em que aparece (uma peça de festa que se vende também pode lá estar)
+  if (p.temas != null && (!Array.isArray(p.temas) || p.temas.some((t) => typeof t !== 'string'))) avisa('temas:forma', 'temas', 'As ocasiões dos Personalizados não têm a forma certa.');
+  else if (Array.isArray(p.temas)) {
+    p.temas.forEach((t, i) => { if (idsTemas && !idsTemas.has(t)) avisa(`tema:${t}`, `temas.${i}`, `A ocasião «${t}» não existe nos Personalizados.`); });
+    if (p.temas.length && !podeComprar(p)) avisa('temas:sem-venda', 'temas', 'Só as peças que se vendem aparecem nos Personalizados.');
+  }
   if (p.publicado != null && typeof p.publicado !== 'boolean') avisa('publicado', 'publicado', '«Publicado no site» é sim ou não.');
   if (p.destaque != null && typeof p.destaque !== 'boolean') avisa('destaque', 'destaque', '«Em destaque» é sim ou não.');
   if (p.ordem != null && !dentro(p.ordem, LIMITES.ordem)) avisa('ordem', 'ordem', 'A posição não é válida.');
@@ -450,12 +503,37 @@ function regrasPeca(id, p, { produtos, idsCategorias, idsOcasioes, fotosIndice, 
     const pe = p.personalizavel;
     if (!eObjecto(pe) || !inteiro(pe.maxLetras, LIMITES.letras)) esconder('personalizavel', 'personalizavel.maxLetras', 'O máximo de letras do nome é de 1 a 40.');
     else if (vazio(pe.exemplo) || texto(pe.exemplo).length > pe.maxLetras) avisa('personalizavel.exemplo', 'personalizavel.exemplo', `O nome de exemplo tem até ${pe.maxLetras} letras.`);
+    // o rótulo do campo principal (por omissão «O nome») e os campos a mais (o ano do enfeite)
+    if (eObjecto(pe) && pe.rotulo != null && (vazio(pe.rotulo) || typeof pe.rotulo !== 'string' || texto(pe.rotulo).length > TAMANHOS.rotulo)) avisa('personalizavel.rotulo', 'personalizavel.rotulo', `O nome do campo tem até ${TAMANHOS.rotulo} letras (por exemplo «A frase»).`);
+    if (eObjecto(pe) && pe.extras != null) regrasExtras(pe.extras, { avisa, esconder });
   }
   // um cenário: as peças dele existem e estão no site
   if (Array.isArray(p.componentes)) p.componentes.forEach((c, i) => {
     const { valor: q } = lerDocumento(eObjecto(produtos) ? produtos[c?.id] ?? null : null);
     if (!eObjecto(q)) esconder(`componente:${c?.id}`, null, `O cenário usa a peça «${c?.id}», que não existe.`);
     else if (!noSite(q)) avisa(`componente:${c.id}:escondida`, null, `O cenário usa «${texto(q.nome) || c.id}», que não está no site.`);
+  });
+}
+
+/* Os campos a mais de uma peça personalizável (`personalizavel.extras`, até TECTOS.extras), todos obrigatórios para quem
+   compra: [{ id, rotulo, maxLetras, exemplo?, numerico? }]. Um campo sem o código, o nome ou o máximo de letras tira a
+   peça do site (o Worker não saberia o que conferir); o exemplo e o «só algarismos» são avisos. */
+function regrasExtras(extras, { avisa, esconder }) {
+  if (!Array.isArray(extras) || extras.length > TECTOS.extras) { esconder('personalizavel.extras', 'personalizavel.extras', `Os campos a mais são até ${TECTOS.extras}: a peça fica fora do site até se corrigirem.`); return; }
+  const vistos = new Set();
+  extras.forEach((x, j) => {
+    const campo = `personalizavel.extras.${j}`;
+    if (!eObjecto(x) || typeof x.id !== 'string' || !RE_EXTRA.test(x.id) || vistos.has(x.id)) { esconder(`personalizavel.extras.${j}:forma`, campo, `O campo a mais ${j + 1} não tem a forma certa: a peça fica fora do site até se corrigir.`); return; }
+    vistos.add(x.id);
+    const nome = texto(x.rotulo) || x.id;
+    if (vazio(x.rotulo) || typeof x.rotulo !== 'string' || texto(x.rotulo).length > TAMANHOS.rotulo) esconder(`personalizavel.extras.${x.id}:rotulo`, `${campo}.rotulo`, `O nome do campo «${nome}» tem até ${TAMANHOS.rotulo} letras (e não pode ficar vazio): a peça fica fora do site até lá.`);
+    const max = inteiro(x.maxLetras, LIMITES.letras) ? x.maxLetras : null;
+    if (!max) esconder(`personalizavel.extras.${x.id}:maxLetras`, `${campo}.maxLetras`, `O máximo de letras de «${nome}» é de 1 a 40.`);
+    if (x.numerico != null && typeof x.numerico !== 'boolean') avisa(`personalizavel.extras.${x.id}:numerico`, `${campo}.numerico`, '«Só algarismos» é sim ou não.');
+    if (x.exemplo == null) return;
+    const ex = typeof x.exemplo === 'string' ? texto(x.exemplo) : null;
+    if (ex === null || (max && ex.length > max)) avisa(`personalizavel.extras.${x.id}:exemplo`, `${campo}.exemplo`, `O exemplo de «${nome}» tem até ${max || LIMITES.letras[1]} letras.`);
+    else if (x.numerico === true && ex && !/^\d+$/.test(ex)) avisa(`personalizavel.extras.${x.id}:exemplo`, `${campo}.exemplo`, `O exemplo de «${nome}» escreve-se só com algarismos.`);
   });
 }
 

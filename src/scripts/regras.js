@@ -19,6 +19,54 @@ export function tamanhoDe(prod, idTamanho) {
 export function podeAlugar(prod) { return !!prod.aluguer; }
 export function podeComprar(prod) { return !!prod.venda; }
 
+// ------------------------------------------------------------------------------------------- as duas linhas
+// docs/PERSONALIZADOS.md: a linha de uma peça vem da categoria. A categoria «personalizados» são presentes feitos à
+// medida, que só se compram; as outras são das Festas. (A mesma constante está em src/lib/regras.mjs, para o painel.)
+export const PERSONALIZADOS = 'personalizados';
+export const linhaDe = (prod) => (prod && prod.categoria === PERSONALIZADOS ? PERSONALIZADOS : 'festas');
+
+// O que o cliente escreveu numa peça personalizável, pela ordem da peça: o campo principal (o `texto` da linha do
+// carrinho, com o rótulo da peça, «O nome» por omissão) e os campos a mais (`extras`: { ano: '2026' }).
+// → [{ rotulo, valor }], a `personalizacao` que a encomenda guarda (vazia numa peça sem nada escrito).
+export const ROTULO_POR_OMISSAO = 'O nome';
+const textoDe = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+export function personalizacaoDe(prod, linha) {
+  const pe = prod && prod.personalizavel;
+  if (!pe || !linha) return [];
+  const out = [];
+  if (textoDe(linha.texto)) out.push({ rotulo: textoDe(pe.rotulo) || ROTULO_POR_OMISSAO, valor: textoDe(linha.texto) });
+  for (const x of Array.isArray(pe.extras) ? pe.extras : []) {
+    const valor = x && linha.extras && typeof linha.extras === 'object' ? textoDe(linha.extras[x.id]) : '';
+    if (valor) out.push({ rotulo: textoDe(x.rotulo) || x.id, valor });
+  }
+  return out;
+}
+// numa linha, como o carrinho, a encomenda e os emails a mostram: «O nome «Amália» · O ano «2026»»
+export const textoDaPersonalizacao = (lista) => (Array.isArray(lista) ? lista : []).map((x) => `${x.rotulo} «${x.valor}»`).join(' · ');
+
+// O que falta (ou está mal) no que se escreveu numa linha de uma peça personalizável: null, ou { rotulo, frase } com a
+// frase para o cliente (a mesma no site e no Worker). O campo principal e cada campo a mais são obrigatórios, até
+// `maxLetras` (nunca mais de 40); os `numerico` só com algarismos. Um carrinho de antes de a peça ter um campo novo (o
+// ano do enfeite) cai aqui: junta-se outra vez a partir da ficha.
+export const MAX_LETRAS = 40;
+const comMaiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export function faltaNaPersonalizacao(prod, linha) {
+  const pe = prod && prod.personalizavel;
+  if (!pe) return null;
+  const extras = linha && linha.extras && typeof linha.extras === 'object' ? linha.extras : {};
+  const campos = [{ principal: true, rotulo: textoDe(pe.rotulo) || ROTULO_POR_OMISSAO, valor: textoDe(linha && linha.texto), max: pe.maxLetras }];
+  for (const x of Array.isArray(pe.extras) ? pe.extras : []) {
+    if (x && typeof x.id === 'string') campos.push({ rotulo: textoDe(x.rotulo) || x.id, valor: textoDe(extras[x.id]), max: x.maxLetras, numerico: x.numerico === true });
+  }
+  for (const c of campos) {
+    const max = Number.isInteger(c.max) && c.max >= 1 ? Math.min(c.max, MAX_LETRAS) : MAX_LETRAS;
+    if (!c.valor) return { rotulo: c.rotulo, frase: c.principal ? `Falta ${c.rotulo.toLowerCase()} para «${prod.nome}». Junte-a outra vez ao carrinho, a partir da ficha.` : `Escreva ${c.rotulo.toLowerCase()} em «${prod.nome}».` };
+    if (c.valor.length > max) return { rotulo: c.rotulo, frase: `${comMaiuscula(c.rotulo)} em «${prod.nome}» tem mais de ${max} letras.` };
+    if (c.numerico && !/^\d+$/.test(c.valor)) return { rotulo: c.rotulo, frase: `${comMaiuscula(c.rotulo)} em «${prod.nome}» escreve-se só com algarismos.` };
+  }
+  return null;
+}
+
 // preço de uma unidade no modo pedido ('aluguer' | 'compra')
 export function precoUnitario(prod, modo, { tamanho, texto } = {}) {
   const t = tamanhoDe(prod, tamanho);
@@ -147,9 +195,25 @@ export function zonaDoCodigoPostal(cp) {
   return 'fora';
 }
 
-// modos de entrega: 'levantamento' | 'entrega' (com recolha, nos alugueres) | 'transportadora' (só compras)
-export function custoEntrega({ modo, zona, montagem, temAluguer, temCompra, subtotalCompra, subtotal = 0 }, entregas) {
+// O envio por correio (docs/PERSONALIZADOS.md): só com o preço que o dono pôs (entregas.envioCorreio.preco; null, ou
+// sem a chave, é desligado) e só num carrinho em que TODAS as linhas são personalizados comprados.
+export function correioLigado(entregas) {
+  const c = entregas && entregas.envioCorreio;
+  return Boolean(c) && typeof c === 'object' && typeof c.preco === 'number' && Number.isFinite(c.preco) && c.preco >= 0;
+}
+export const soPersonalizadosComprados = (linhas, produtosPorId) => Array.isArray(linhas) && linhas.length > 0
+  && linhas.every((l) => l && l.modo === 'compra' && produtosPorId[l.id] && linhaDe(produtosPorId[l.id]) === PERSONALIZADOS);
+export const oferecerCorreio = (linhas, produtosPorId, entregas) => correioLigado(entregas) && soPersonalizadosComprados(linhas, produtosPorId);
+
+// modos de entrega: 'levantamento' | 'entrega' (com recolha, nos alugueres) | 'transportadora' (só compras) |
+// 'correio' (só personalizados comprados, com o preço do dono; grátis a partir de envioCorreio.gratisAcima)
+export function custoEntrega({ modo, zona, montagem, temAluguer, temCompra, subtotalCompra, subtotal = 0, soPersonalizados = false }, entregas) {
   if (modo === 'levantamento') return 0;
+  if (modo === 'correio') {
+    if (!soPersonalizados || !correioLigado(entregas)) return null; // não se oferece
+    const c = entregas.envioCorreio;
+    return typeof c.gratisAcima === 'number' && subtotalCompra >= c.gratisAcima ? 0 : c.preco;
+  }
   if (modo === 'transportadora') {
     if (temAluguer) return null; // peças alugadas não vão por transportadora
     const e = entregas.envioCompra;
@@ -178,7 +242,7 @@ export function validarCupao(codigo, { cupoes, linhas, produtosPorId, hoje = iso
 }
 
 // ------------------------------------------------------------------------------------------- totais
-// itens do carrinho: { id, modo, cor, tamanho, texto, digito, qtd }
+// itens do carrinho: { id, modo, cor, tamanho, texto, digito, extras?, qtd }
 export function calcular(itens, { produtosPorId, entregas, cupoes = [], codigo = null, entrega = { modo: 'levantamento' }, festa = null, pagamento = 'total', hoje, primeiraEncomenda = true, usados = [] }) {
   const linhas = [];
   for (const it of itens) {
@@ -195,7 +259,10 @@ export function calcular(itens, { produtosPorId, entregas, cupoes = [], codigo =
   const temCompra = linhas.some((l) => l.modo === 'compra');
   const subtotalAluguer = linhas.filter((l) => l.modo === 'aluguer').reduce((s, l) => s + l.total, 0);
   const subtotalCompra = subtotal - subtotalAluguer;
-  const envio = custoEntrega({ ...entrega, temAluguer, temCompra, subtotalCompra, subtotal }, entregas);
+  const soPersonalizados = soPersonalizadosComprados(linhas, produtosPorId);
+  const envio = custoEntrega({ ...entrega, temAluguer, temCompra, subtotalCompra, subtotal, soPersonalizados }, entregas);
+  // o envio por correio deste carrinho: o preço (0 a partir de gratisAcima), ou null quando não se oferece
+  const correio = custoEntrega({ modo: 'correio', soPersonalizados, subtotalCompra }, entregas);
 
   // descontos: o de dia de semana (automático) e o do cupão não se juntam; fica o maior
   const descontoSemana = temAluguer && eDiaDeSemana(festa) ? Math.round(subtotalAluguer * DESCONTO_SEMANA) / 100 : 0;
@@ -229,7 +296,7 @@ export function calcular(itens, { produtosPorId, entregas, cupoes = [], codigo =
   const pct = Number.isFinite(al.sinal) && al.sinal > 0 && al.sinal < 100 ? al.sinal : 50;
   const sinalPossivel = temAluguer && !temCompra && (!festa || restoAte(festa, al.restoDiasAntes) > (hoje || iso(new Date())));
   const aPagarAgora = pagamento === 'sinal' && sinalPossivel ? Math.round((subtotalAluguer - desconto) * pct) / 100 : total;
-  return { linhas, subtotal, subtotalAluguer, subtotalCompra, caucao, envio, desconto, motivoDesconto, descontoSemana, cupao, erroCupao, total, aPagarAgora, sinalPossivel, temAluguer, temCompra };
+  return { linhas, subtotal, subtotalAluguer, subtotalCompra, caucao, envio, correio, soPersonalizados, desconto, motivoDesconto, descontoSemana, cupao, erroCupao, total, aPagarAgora, sinalPossivel, temAluguer, temCompra };
 }
 
 // Até quando se paga o resto de uma reserva com sinal: `dias` antes da festa (entregas.aluguer.restoDiasAntes;
