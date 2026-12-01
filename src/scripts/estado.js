@@ -1,6 +1,10 @@
 // O que fica guardado neste browser (carrinho, favoritos, conta de pré-visualização), o catálogo e os avisos.
 // Na loja a sério, a conta e as encomendas vivem no servidor; o carrinho e os favoritos continuam aqui.
 export const BASE = document.documentElement.dataset.base || '';
+// O Worker das encomendas (o --api= do build, docs/ENCOMENDAS.md) e o modo dos pagamentos (content/site.json, o mesmo
+// que vai no catálogo): com eles «desligados», a pré-visualização não fala com servidor nenhum.
+export const API = (document.body?.dataset.api || '').replace(/\/+$/, '');
+export const pagamentosOnline = () => document.body?.dataset.pagamentos === 'online';
 const PREFIXO = 'er:';
 const ouvintes = new Set();
 
@@ -48,12 +52,16 @@ addEventListener('storage', (e) => {
 });
 
 let pedidoCatalogo = null;
-export function catalogo() {
-  pedidoCatalogo ||= fetch(`${BASE}/assets/catalogo.json?v=${document.documentElement.dataset.v || ''}`).then((r) => r.json()).then((c) => {
-    c.porId = Object.fromEntries(c.produtos.map((p) => [p.id, p]));
-    return c;
-  });
-  return pedidoCatalogo;
+const pedirCatalogo = (url, opcoes) => fetch(url, opcoes).then((r) => r.json()).then((c) => {
+  c.porId = Object.fromEntries(c.produtos.map((p) => [p.id, p]));
+  return c;
+});
+// { fresco: true }: o catálogo de agora, por cima de todas as caches (o servidor disse que os preços mudaram). Só fica no
+// lugar do antigo quando chega; se falhar, fica o que havia.
+export function catalogo({ fresco = false } = {}) {
+  const url = `${BASE}/assets/catalogo.json?v=${document.documentElement.dataset.v || ''}`;
+  if (!fresco) return (pedidoCatalogo ||= pedirCatalogo(url));
+  return pedirCatalogo(`${url}&agora=${Date.now()}`, { cache: 'no-store' }).then((c) => { pedidoCatalogo = Promise.resolve(c); return c; });
 }
 
 let temporizador;

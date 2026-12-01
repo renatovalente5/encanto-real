@@ -1,10 +1,14 @@
-// O calendário da data da festa: uma janela com o mês, os dias livres e os esgotados (de uma peça), o
-// levantamento e a devolução, e o desconto dos dias de semana. Devolve a data escolhida (ou null).
-import { iso, deIso, somarDias, primeiraDataPossivel, janelaAluguer, dataLonga, disponiveis, NOMES_MESES, eDiaDeSemana } from './regras.js';
+// O calendário da data da festa: uma janela com o mês, os dias livres e os esgotados (de uma peça, ou das peças
+// alugadas de uma encomenda), o levantamento e a devolução, e o desconto dos dias de semana. Devolve a data escolhida
+// (ou null). A ocupação vem de ocupacao.js: a de exemplo na pré-visualização, a do servidor com os pagamentos ligados
+// (o calendário abre logo, e os dias ocupados marcam-se quando ela chega; sem ela, nada fica esgotado).
+import { iso, deIso, somarDias, primeiraDataPossivel, janelaAluguer, dataLonga, NOMES_MESES, eDiaDeSemana } from './regras.js';
+import { disponiveisAgora, pedirOcupacao, quandoMudar, estadoOcupacao } from './ocupacao.js';
 
 const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
-export function escolherData({ produto = null, atual = null, titulo = 'Data da festa', antecedencia = 3, descontoSemana = 15 } = {}) {
+// produto: uma peça; pecas: [{ produto, qtd }] (as alugadas de um carrinho: o dia só serve se houver todas)
+export function escolherData({ produto = null, pecas = null, atual = null, titulo = 'Data da festa', antecedencia = 3, descontoSemana = 15 } = {}) {
   return new Promise((resolver) => {
     const minimo = primeiraDataPossivel(iso(new Date()), antecedencia);
     let escolhida = atual && atual >= minimo ? atual : null;
@@ -14,14 +18,18 @@ export function escolherData({ produto = null, atual = null, titulo = 'Data da f
     d.className = 'calendario';
     d.setAttribute('aria-labelledby', 'cal-titulo');
     document.body.append(d);
+    const lista = (pecas || (produto ? [{ produto, qtd: 1 }] : [])).filter((x) => x?.produto?.aluguer);
+    if (lista.length) pedirOcupacao();
 
     function estadoDe(dia) {
       if (dia < minimo) return 'passado';
-      if (!produto) return 'livre';
-      const n = disponiveis(produto, dia);
-      if (n <= 0) return 'esgotado';
-      if (n === 1 && (produto.aluguer?.stock || 0) > 1) return 'pouco';
-      return 'livre';
+      let pouco = false;
+      for (const { produto: p, qtd = 1 } of lista) {
+        const n = disponiveisAgora(p, dia);
+        if (n < qtd) return 'esgotado';
+        if (n === qtd && (p.aluguer?.stock || 0) > qtd) pouco = true;
+      }
+      return pouco ? 'pouco' : 'livre';
     }
 
     function desenhar(foco) {
@@ -36,7 +44,7 @@ export function escolherData({ produto = null, atual = null, titulo = 'Data da f
         const s = iso(new Date(ano, m, dia, 12));
         const e = estadoDe(s);
         const semana = eDiaDeSemana(s) && e !== 'passado';
-        const rotulo = `${dataLonga(s)}${e === 'esgotado' ? ', esgotado' : e === 'pouco' ? ', última unidade' : e === 'passado' ? ', indisponível' : ''}${semana ? `, ${descontoSemana} % de desconto` : ''}`;
+        const rotulo = `${dataLonga(s)}${e === 'esgotado' ? ', esgotado' : e === 'pouco' ? (lista.some((x) => (x.qtd || 1) > 1) ? ', últimas unidades' : ', última unidade') : e === 'passado' ? ', indisponível' : ''}${semana ? `, ${descontoSemana} % de desconto` : ''}`;
         celulas += `<button type="button" class="calendario__dia calendario__dia--${e}${semana ? ' calendario__dia--semana' : ''}" data-dia="${s}" aria-label="${rotulo}" aria-pressed="${s === escolhida}"${e === 'passado' || e === 'esgotado' ? ' disabled' : ''} tabindex="${s === (foco || escolhida) ? 0 : -1}">${dia}</button>`;
       }
       const j = escolhida ? janelaAluguer(escolhida) : null;
@@ -50,13 +58,13 @@ export function escolherData({ produto = null, atual = null, titulo = 'Data da f
           <strong aria-live="polite">${NOMES_MESES[m]} ${ano}</strong>
           <button type="button" class="botao-redondo" data-cal-mes="1" aria-label="Mês seguinte"><svg class="icone"><use href="#i-chevron"/></svg></button>
         </div>
-        <div class="calendario__grelha" role="group" aria-label="${NOMES_MESES[m]} ${ano}">
+        <div class="calendario__grelha" role="group" aria-label="${NOMES_MESES[m]} ${ano}"${lista.length && ['por-pedir', 'a-carregar'].includes(estadoOcupacao()) ? ' aria-busy="true"' : ''}>
           ${DIAS.map((x) => `<span class="calendario__semana" aria-hidden="true">${x}</span>`).join('')}
           ${celulas}
         </div>
         <ul class="calendario__legenda">
           <li><span class="ponto ponto--semana"></span>De segunda a quinta: −${descontoSemana} % no aluguer</li>
-          ${produto ? '<li><span class="ponto ponto--esgotado"></span>Esgotado</li>' : ''}
+          ${lista.length ? '<li><span class="ponto ponto--esgotado"></span>Esgotado</li>' : ''}
         </ul>
         <div class="calendario__fim">
           <p data-cal-resumo>${j ? `Levanta <strong>${dataLonga(j.levantar)}</strong> e devolve <strong>${dataLonga(j.devolver)}</strong>.` : `Reservas a partir de ${dataLonga(minimo)}.`}</p>
@@ -68,7 +76,22 @@ export function escolherData({ produto = null, atual = null, titulo = 'Data da f
       if (foco && alvo) alvo.focus();
     }
 
+    // a ocupação chegou com o calendário aberto: os dias pintam-se outra vez, e o foco fica onde estava
+    const pararDeOuvir = lista.length ? quandoMudar(() => {
+      if (!d.open) return;
+      const ativo = d.contains(document.activeElement) ? document.activeElement : null;
+      const sel = ativo?.dataset.dia ? `[data-dia="${ativo.dataset.dia}"]` : ativo?.dataset.calMes ? `[data-cal-mes="${ativo.dataset.calMes}"]`
+        : ativo?.matches('[data-cal-ok]') ? '[data-cal-ok]' : ativo?.matches('[data-cal-fechar]') ? '[data-cal-fechar]' : null;
+      desenhar();
+      if (!ativo) return;
+      const alvo = sel && d.querySelector(sel);
+      const certo = alvo && !alvo.disabled ? alvo : d.querySelector('[aria-pressed="true"]:not([disabled])') || d.querySelector('.calendario__dia:not([disabled])');
+      if (certo?.dataset.dia) d.querySelectorAll('[data-dia]').forEach((b) => { b.tabIndex = b === certo ? 0 : -1; });
+      certo?.focus();
+    }) : null;
+
     function fechar(valor) {
+      pararDeOuvir?.();
       d.close();
       d.remove();
       resolver(valor);

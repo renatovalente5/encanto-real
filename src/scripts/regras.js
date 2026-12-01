@@ -218,12 +218,30 @@ export function calcular(itens, { produtosPorId, entregas, cupoes = [], codigo =
     desconto = descontoSemana; motivoDesconto = 'semana';
     if (cupao) erroCupao = `O desconto de dia de semana (${DESCONTO_SEMANA} %) é maior: ficou esse.`;
   }
-  const total = Math.max(0, subtotal - desconto + (envio || 0) + caucao);
-  // sinal: 50 % do aluguer agora; o resto (e a caução e a entrega) 7 dias antes da festa
-  const sinalPossivel = temAluguer && !temCompra;
-  const aPagarAgora = pagamento === 'sinal' && sinalPossivel ? Math.round((subtotalAluguer - desconto) * 50) / 100 : total;
+  // A caução NÃO entra no total: paga-se à parte na entrega (ou no levantamento) e devolve-se na recolha
+  // (decisão do Renato, 1 dez 2026). O site mostra-a; o pagamento online nunca a cobra.
+  const total = Math.max(0, subtotal - desconto + (envio || 0));
+  // sinal: a percentagem do aluguer agora (entregas.aluguer.sinal, 50 % por omissão); o resto (com a entrega) no
+  // site, até `restoDiasAntes` dias antes da festa (restoAte). Os dois vêm do conteúdo (o painel muda-os), como os
+  // textos dos Termos: o que se cobra é sempre o que está escrito. Só com tempo para isso: com a festa a
+  // restoDiasAntes dias ou menos, paga-se tudo.
+  const al = (entregas && entregas.aluguer) || {};
+  const pct = Number.isFinite(al.sinal) && al.sinal > 0 && al.sinal < 100 ? al.sinal : 50;
+  const sinalPossivel = temAluguer && !temCompra && (!festa || restoAte(festa, al.restoDiasAntes) > (hoje || iso(new Date())));
+  const aPagarAgora = pagamento === 'sinal' && sinalPossivel ? Math.round((subtotalAluguer - desconto) * pct) / 100 : total;
   return { linhas, subtotal, subtotalAluguer, subtotalCompra, caucao, envio, desconto, motivoDesconto, descontoSemana, cupao, erroCupao, total, aPagarAgora, sinalPossivel, temAluguer, temCompra };
 }
+
+// Até quando se paga o resto de uma reserva com sinal: `dias` antes da festa (entregas.aluguer.restoDiasAntes;
+// 7 por omissão).
+export const DIAS_RESTO = 7;
+export function restoAte(festa, dias = DIAS_RESTO) {
+  const n = Number.isInteger(dias) && dias >= 1 && dias <= 60 ? dias : DIAS_RESTO;
+  return festa ? somarDias(festa, -n) : null;
+}
+
+// Euros (como o calcular os devolve) → cêntimos inteiros, para o servidor e a ifthenpay.
+export function cents(v) { return Math.round((Number(v) || 0) * 100); }
 
 // o IVA que está dentro de um preço com IVA
 export function ivaIncluido(v) { return Math.round((v - v / (1 + IVA)) * 100) / 100; }

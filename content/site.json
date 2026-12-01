@@ -20,5 +20,8 @@
     "capital": 10000
   },
   "preVisualizacao": true,
-  "variante": "b"
+  "variante": "b",
+  "pagamentos": {
+    "modo": "desligados"
+  }
 }

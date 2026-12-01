@@ -14,12 +14,16 @@ python3 scripts/imagens.py               # WebP em media/produtos e media/cenas
 python3 scripts/partilha.py              # imagens de partilha (JPEG 1200×630) em media/partilha
 node src/build.mjs                       # _site/ (o mesmo para local e para o ar)
 node scripts/testar.mjs                  # provas do SEO e das partilhas no _site (também no CI)
+node scripts/provar-pagamentos.mjs       # o pagamento no site com um Worker de faz-de-conta (Chromium e WebKit)
 ```
 
 - **Conteúdo:** `content/` (uma peça por ficheiro em `content/produtos/`, categorias, ocasiões, cupões, entregas,
   artigos da Inspiração). É isto que o backoffice vai editar.
 - **Regras** (preços, caução, dia de semana −15 %, sinal de 50 %, zonas pelo código postal, cupões):
-  `src/scripts/regras.js`, a mesma cópia no gerador, no browser e (mais tarde) no Worker.
+  `src/scripts/regras.js`, a mesma cópia no gerador, no browser e no Worker das encomendas.
+- **Pagamentos:** `content/site.json` → `"pagamentos": { "modo": "desligados" | "online" }`. Desligados, o «Pagar» abre
+  a janela da pré-visualização; online, o finalizar fala com o Worker (`--api=`, por omissão
+  `https://encomendas.encantoreal.pt`) e paga-se na `/pagar/`. O contrato está em `docs/ENCOMENDAS.md`.
 - **3D:** `src/3d/pecas.js` (os modelos), `cena.js` (estúdio), `visor.js` (site), `estudio.js` (fotografias).
 - **Legal:** `legal-comum/` (cópia da biblioteca comum, v1.1.3).
 
@@ -29,7 +33,8 @@ Tudo em `src/lib/seo.mjs`: os títulos das categorias e das peças, as descriç�
 OnlineStore no início, Product com o preço da compra e migalhas nas fichas, Article na Inspiração), as imagens de
 partilha e as datas do mapa do site (do git; o CI clona com `fetch-depth: 0`).
 - **Fora do Google** (noindex e fora do mapa): os termos, a privacidade, os litígios, as entregas (a política de
-  envios), o carrinho, a conta, o finalizar, o obrigado, os favoritos, o 404 e as três propostas da capa.
+  envios), o carrinho, a conta, o finalizar, a página de pagamento (/pagar/), o obrigado, os favoritos, o 404 e as
+  três propostas da capa.
 - **Na pré-visualização** todas as páginas têm noindex; o robots.txt fica aberto (é o noindex que fecha).
 - **A guarda para abrir:** com `"preVisualizacao": false`, o build pára sem o nome da empresa, o NIF, a morada, o
   código postal, o email e o telefone (ou WhatsApp), ou se sobrar um «[por confirmar]» ou uma nota da pré-visualização.

@@ -1,0 +1,114 @@
+# O WORKER DAS ENCOMENDAS DA ENCANTO REAL (docs/ENCOMENDAS.md, §11).
+#
+# Corre-se SEMPRE com --config apontado a este ficheiro (memórias wrangler-autoconfig-pasta-mae e
+# wrangler-jsonc-de-cima-ganha-ao-toml: sem config, o wrangler procura pastas acima e pode publicar outro
+# Worker com as rotas deste). O wrangler está instalado no painel:
+#   ~/Websites/encanto-real-painel/node_modules/.bin/wrangler deploy --config ~/Websites/encanto-real/worker/encomendas/wrangler.toml
+name = "encanto-real-encomendas"
+main = "index.js"
+compatibility_date = "2026-09-01"
+# Só pelo domínio da loja (o callback da ifthenpay e o site usam encomendas.encantoreal.pt): sem o *.workers.dev.
+workers_dev = false
+
+[observability]
+enabled = true
+
+# No domínio da loja (a zona encantoreal.pt já está na Cloudflare): o site fala com o Worker em
+# https://encomendas.encantoreal.pt (o --api= do build) e a ifthenpay chama o callback aqui.
+[[routes]]
+pattern = "encomendas.encantoreal.pt"
+custom_domain = true
+
+# Os crons (index.js, scheduled):
+#   */10 * * * *  a varredura dos pagamentos no site por confirmar (pagamento.js, varrer): pergunta à
+#                 ifthenpay pelas partes à espera e dá por expiradas as encomendas «pendente» que passaram do
+#                 prazo (as peças voltam). Sem a chave de backoffice não faz nada. A loja não depende assim
+#                 dos callbacks estarem activos no backoffice da ifthenpay.
+#   0 8 * * *     os lembretes do resto (pagamento.js, lembrar), uma vez cada: ao cliente 3 dias antes do
+#                 dia do resto; ao dono no dia a seguir, se não foi pago.
+[triggers]
+crons = ["*/10 * * * *", "0 8 * * *"]
+
+# As encomendas (encomenda.js diz as chaves): a cópia de cada encomenda para a lista do painel, as
+# tentativas repetidas do /checkout e o índice dos clientes (os cupões de primeira encomenda). O título na
+# Cloudflare é «encanto-real-encomendas-ORDERS».
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "3b069a8cf814441d8a77cd4682521863"
+
+# O travão do /checkout e do /pagar que vale em TODAS as localizações da Cloudflare (o de memória, em
+# index.js, só vale no seu isolate): 5 pedidos por minuto por IP. O namespace_id é único na conta: 1001 e
+# 1002 são do Carimbo, 1101 do Armazém dos Pneus, 1102 da LF Mobile.
+[[ratelimits]]
+name = "TRAVAO_CHECKOUT"
+namespace_id = "1201"
+simple = { limit = 5, period = 60 }
+
+# Os emails saem pela Cloudflare (Email Sending na zona encantoreal.pt). Só deste remetente.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["encomendas@encantoreal.pt"]
+
+# Os objectos duráveis (objecto.js), SQLite (o tipo do plano gratuito), na jurisdição da UE (o código pede-a;
+# num wrangler dev local, sem jurisdições, ENCOMENDAS_LOCAL=1 no .dev.vars, nunca aqui):
+#   ENCOMENDA  cada encomenda num objecto (o nome é o id): a verdade dela, com escritas que conferem a versão
+#              (o KV fica com a cópia para a lista do painel).
+#   AGENDA     um só, «loja»: as peças alugadas seguras em cada dia; conferir o stock e gravar a reserva é um
+#              passo só (dois clientes com a última unidade: um passa).
+#   CONTADOR   o travão dos emails de encomendas por pagar: um contador por endereço (o resumo do email), no
+#              máximo 3 por dia.
+[[durable_objects.bindings]]
+name = "ENCOMENDA"
+class_name = "Encomenda"
+
+[[durable_objects.bindings]]
+name = "AGENDA"
+class_name = "Agenda"
+
+[[durable_objects.bindings]]
+name = "CONTADOR"
+class_name = "Contador"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Encomenda", "Agenda", "Contador"]
+
+[vars]
+# O site no domínio (GitHub Pages). O catálogo publicado (os preços, o stock, os cupões e o modo dos
+# pagamentos) lê-se daqui, com cache de 60 s.
+SITE_URL = "https://encantoreal.pt"
+CATALOGO_URL = "https://encantoreal.pt/assets/catalogo.json"
+# As origens que podem chamar as rotas públicas: só o domínio. O site local (http://localhost:4321) só vale
+# com ENCOMENDAS_LOCAL=1, no .dev.vars de um wrangler dev.
+ALLOWED_ORIGINS = "https://encantoreal.pt"
+# O logótipo dos emails: um PNG (o Outlook não mostra SVG): a coroa champanhe sobre o verde, opaca. Se o
+# ícone mudar de nome, copiar o novo de _site/media/marca/.
+LOGO_URL = "https://encantoreal.pt/media/marca/icone-192.png"
+STORE_NAME = "Encanto Real"
+STORE_PHONE = "910 282 117"
+# O email da loja: recebe só o que lhe pede alguma coisa (a encomenda paga, a reserva, o resto pago ou em
+# atraso, um pagamento numa encomenda anulada ou a mais), e é o «Responder para» dos emails ao cliente.
+STORE_EMAIL = "encantorealfestas@gmail.com"
+# O remetente (o binding EMAIL só deixa este endereço).
+MAIL_FROM = "Encanto Real <encomendas@encantoreal.pt>"
+# O painel (a ligação nos emails à loja).
+PAINEL_URL = "https://backoffice.encantoreal.pt"
+# MODO = "desligados" fecha os pagamentos no site mesmo com o catálogo em «online» (travão de emergência).
+# Por omissão não está definido: vale o catálogo (content/site.json → pagamentos.modo).
+
+# ---------------------------------------------------------------------------------------------
+# SEGREDOS — nunca aqui (o repositório é público). Põem-se com scripts/ligar-ifthenpay.mjs (pelo stdin, a
+# partir de _cliente/segredos/, fora do git) ou, um a um:
+#   < ~/Websites/encanto-real/_cliente/segredos/PAINEL_SEGREDO $WR secret put PAINEL_SEGREDO --config …/wrangler.toml
+#   PAINEL_SEGREDO             o mesmo do Worker do painel (openssl rand -hex 32)
+#   IFTHENPAY_ACCOUNTS         as chaves por método, «MBWAY|ABC-123456;MB|UND-654321;CCARD|XYZ-111222» (só os
+#                              métodos que a conta tiver; o site mostra só esses). Segredo e não var: com a
+#                              chave do MB WAY qualquer pessoa mandava pedidos de pagamento em nome da loja, e
+#                              uma var posta no painel da Cloudflare apaga-se no deploy seguinte
+#   IFTHENPAY_BACKOFFICE_KEY   a chave de backoffice (0000-0000-0000-0000): confirma os pagamentos
+#                              (/v2/payments/read) e faz os reembolsos. Sem ela, nenhum método se oferece
+#   IFTHENPAY_ANTIPHISHING_KEY escolhida por nós (48 caracteres): a chave do callback, registada na ifthenpay
+#                              com o endereço de cada método
+# Só nos ensaios locais (.dev.vars): ENCOMENDAS_LOCAL=1 e IFTHENPAY_API=http://localhost:8797 (a ifthenpay de
+# faz-de-conta, scripts/ifthenpay-de-ensaio.mjs; o Worker só a aceita no localhost).
+# ---------------------------------------------------------------------------------------------

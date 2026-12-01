@@ -1,0 +1,1962 @@
+{
+  "v": "mx4p3ong",
+  "produtos": [
+    {
+      "id": "arco-triplo-real",
+      "nome": "Arco Triplo Real",
+      "resumo": "Três arcos em degrau, abertos ao centro. Emoldura a mesa do bolo e todas as fotografias.",
+      "categoria": "arcos-e-paineis",
+      "categoriaNome": "Arcos e painéis",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 45,
+        "caucao": 40,
+        "stock": 3
+      },
+      "venda": {
+        "preco": 98,
+        "prazo": 12
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "rosa",
+      "selo": "Mais alugado",
+      "medidas": {
+        "l": 140,
+        "a": 220,
+        "p": 15
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "45 €/evento"
+    },
+    {
+      "id": "painel-redondo",
+      "nome": "Painel Redondo",
+      "resumo": "O painel redondo de sempre, com o cavalete escondido atrás. Dois tamanhos.",
+      "categoria": "arcos-e-paineis",
+      "categoriaNome": "Arcos e painéis",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": [
+        {
+          "id": "150",
+          "nome": "Ø 1,50 m",
+          "opcoes3d": {
+            "diametro": 1.5
+          },
+          "medidas": {
+            "l": 150,
+            "a": 153,
+            "p": 3
+          },
+          "aluguer": 35,
+          "venda": 75
+        },
+        {
+          "id": "200",
+          "nome": "Ø 2,00 m",
+          "opcoes3d": {
+            "diametro": 2
+          },
+          "medidas": {
+            "l": 200,
+            "a": 203,
+            "p": 3
+          },
+          "aluguer": 45,
+          "venda": 95
+        }
+      ],
+      "aluguer": {
+        "preco": 35,
+        "caucao": 35,
+        "stock": 3
+      },
+      "venda": {
+        "preco": 75,
+        "prazo": 10
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "salvia",
+      "selo": null,
+      "medidas": {
+        "l": 150,
+        "a": 153,
+        "p": 3
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "35 €/evento"
+    },
+    {
+      "id": "trio-paineis-romanos",
+      "nome": "Trio de Painéis Romanos",
+      "resumo": "Três painéis romanos de alturas diferentes, todos brancos ou em três cores.",
+      "categoria": "arcos-e-paineis",
+      "categoriaNome": "Arcos e painéis",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": null,
+      "combinacoes": [
+        {
+          "id": "branco",
+          "nome": "Tudo branco",
+          "cores": [
+            "branco",
+            "branco",
+            "branco"
+          ]
+        },
+        {
+          "id": "branco-rosa-salvia",
+          "nome": "Branco, rosa e sálvia",
+          "cores": [
+            "branco",
+            "rosa",
+            "salvia"
+          ]
+        },
+        {
+          "id": "azul-branco-azul",
+          "nome": "Azul, branco e azul",
+          "cores": [
+            "azul",
+            "branco",
+            "azul"
+          ]
+        },
+        {
+          "id": "lilas-rosa-marfim",
+          "nome": "Lilás, rosa e marfim",
+          "cores": [
+            "lilas",
+            "rosa",
+            "marfim"
+          ]
+        },
+        {
+          "id": "marfim-verde-marfim",
+          "nome": "Marfim e verde-real",
+          "cores": [
+            "marfim",
+            "verde",
+            "marfim"
+          ]
+        }
+      ],
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 60,
+        "caucao": 50,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 140,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "lilas",
+      "selo": "Novo",
+      "medidas": {
+        "l": 245,
+        "a": 190,
+        "p": 3
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "60 €/evento"
+    },
+    {
+      "id": "arco-duplo",
+      "nome": "Arco Duplo",
+      "resumo": "Dois degraus e uma abertura generosa. Leve de montar, forte na fotografia.",
+      "categoria": "arcos-e-paineis",
+      "categoriaNome": "Arcos e painéis",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 38,
+        "caucao": 35,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 85,
+        "prazo": 12
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "azul",
+      "selo": null,
+      "medidas": {
+        "l": 120,
+        "a": 210,
+        "p": 10
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "38 €/evento"
+    },
+    {
+      "id": "arco-simples",
+      "nome": "Arco Simples",
+      "resumo": "O arco aberto clássico, para a entrada, para o bolo ou para um par de balões.",
+      "categoria": "arcos-e-paineis",
+      "categoriaNome": "Arcos e painéis",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 30,
+        "caucao": 30,
+        "stock": 3
+      },
+      "venda": {
+        "preco": 65,
+        "prazo": 10
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "rosa",
+      "selo": null,
+      "medidas": {
+        "l": 100,
+        "a": 200,
+        "p": 5
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "30 €/evento"
+    },
+    {
+      "id": "arco-iris-boho",
+      "nome": "Arco-Íris Boho",
+      "resumo": "Quatro faixas em cores de terra (ou pastel) sobre um plinto. Para o chão ou para a mesa.",
+      "categoria": "arcos-e-paineis",
+      "categoriaNome": "Arcos e painéis",
+      "ocasioes": [
+        "aniversario",
+        "baby-shower",
+        "cha-revelacao",
+        "batizado"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Baby shower",
+        "Chá revelação",
+        "Batizado"
+      ],
+      "cor": "branco",
+      "cores": null,
+      "combinacoes": [
+        {
+          "id": "branco",
+          "nome": "Tudo branco",
+          "cores": [
+            "branco",
+            "branco",
+            "branco",
+            "branco"
+          ]
+        },
+        {
+          "id": "boho",
+          "nome": "Boho (terracota, mostarda, sálvia)",
+          "cores": [
+            "terracota",
+            "mostarda",
+            "salvia",
+            "marfim"
+          ]
+        },
+        {
+          "id": "pastel",
+          "nome": "Pastel (rosa, lilás, azul)",
+          "cores": [
+            "rosa",
+            "lilas",
+            "azul",
+            "marfim"
+          ]
+        },
+        {
+          "id": "classico",
+          "nome": "Clássico (branco e dourado)",
+          "cores": [
+            "dourado",
+            "branco",
+            "dourado",
+            "branco"
+          ]
+        }
+      ],
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 30,
+        "caucao": 30,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 70,
+        "prazo": 12
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "salvia",
+      "selo": null,
+      "medidas": {
+        "l": 200,
+        "a": 102,
+        "p": 24
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "30 €/evento"
+    },
+    {
+      "id": "painel-romano",
+      "nome": "Painel Romano",
+      "resumo": "Painel cheio com o topo em arco. Sozinho ou em trio, em cores diferentes.",
+      "categoria": "arcos-e-paineis",
+      "categoriaNome": "Arcos e painéis",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 25,
+        "caucao": 25,
+        "stock": 4
+      },
+      "venda": {
+        "preco": 55,
+        "prazo": 10
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "lilas",
+      "selo": null,
+      "medidas": {
+        "l": 90,
+        "a": 180,
+        "p": 3
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "25 €/evento"
+    },
+    {
+      "id": "cilindro-vazado",
+      "nome": "Cilindro Vazado",
+      "resumo": "Ripas em curva, com cintura. Leve à vista e firme para o bolo.",
+      "categoria": "cilindros-e-mesas",
+      "categoriaNome": "Cilindros e mesas",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "salvia",
+        "dourado"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 25,
+        "caucao": 30,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 78,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "lilas",
+      "selo": "Novo",
+      "medidas": {
+        "l": 54,
+        "a": 90,
+        "p": 54
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "25 €/evento"
+    },
+    {
+      "id": "trio-cilindros",
+      "nome": "Trio de Cilindros",
+      "resumo": "P, M e G na mesma cor (ou em três). O par perfeito de qualquer arco.",
+      "categoria": "cilindros-e-mesas",
+      "categoriaNome": "Cilindros e mesas",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 40,
+        "caucao": 40,
+        "stock": 3
+      },
+      "venda": {
+        "preco": 150,
+        "prazo": 10
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "rosa",
+      "selo": "Mais alugado",
+      "medidas": {
+        "l": 160,
+        "a": 90,
+        "p": 60
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "40 €/evento"
+    },
+    {
+      "id": "aparador-arco",
+      "nome": "Aparador em Arco",
+      "resumo": "Mesa de cantos redondos, numa só peça. A mesa do bolo que também é cenário.",
+      "categoria": "cilindros-e-mesas",
+      "categoriaNome": "Cilindros e mesas",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 35,
+        "caucao": 40,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 95,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "azul",
+      "selo": null,
+      "medidas": {
+        "l": 120,
+        "a": 85,
+        "p": 42
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "35 €/evento"
+    },
+    {
+      "id": "boleira",
+      "nome": "Boleira",
+      "resumo": "Suporte de bolo com pé, lacado ou dourado.",
+      "categoria": "cilindros-e-mesas",
+      "categoriaNome": "Cilindros e mesas",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "rosa",
+        "salvia",
+        "dourado"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 8,
+        "caucao": 10,
+        "stock": 6
+      },
+      "venda": {
+        "preco": 26,
+        "prazo": 7
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "salvia",
+      "selo": null,
+      "medidas": {
+        "l": 32,
+        "a": 18,
+        "p": 32
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "8 €/evento"
+    },
+    {
+      "id": "cilindro",
+      "nome": "Cilindro",
+      "resumo": "O pedestal para o bolo, os doces ou um arranjo de flores. Três alturas.",
+      "categoria": "cilindros-e-mesas",
+      "categoriaNome": "Cilindros e mesas",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": [
+        {
+          "id": "p",
+          "nome": "P · 50 cm",
+          "opcoes3d": {
+            "diametro": 0.4,
+            "altura": 0.5
+          },
+          "medidas": {
+            "l": 40,
+            "a": 50,
+            "p": 40
+          },
+          "aluguer": 12,
+          "venda": 45
+        },
+        {
+          "id": "m",
+          "nome": "M · 70 cm",
+          "opcoes3d": {
+            "diametro": 0.5,
+            "altura": 0.7
+          },
+          "medidas": {
+            "l": 50,
+            "a": 70,
+            "p": 50
+          },
+          "aluguer": 15,
+          "venda": 55
+        },
+        {
+          "id": "g",
+          "nome": "G · 90 cm",
+          "opcoes3d": {
+            "diametro": 0.6,
+            "altura": 0.9
+          },
+          "medidas": {
+            "l": 60,
+            "a": 90,
+            "p": 60
+          },
+          "aluguer": 18,
+          "venda": 65
+        }
+      ],
+      "aluguer": {
+        "preco": 12,
+        "caucao": 15,
+        "stock": 6
+      },
+      "venda": {
+        "preco": 45,
+        "prazo": 8
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "rosa",
+      "selo": null,
+      "medidas": {
+        "l": 50,
+        "a": 70,
+        "p": 50
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "12 €/evento"
+    },
+    {
+      "id": "mesa-ripas",
+      "nome": "Mesa de Ripas",
+      "resumo": "Mesa redonda em ripas, em madeira natural ou lacada. Para os doces e as lembranças.",
+      "categoria": "cilindros-e-mesas",
+      "categoriaNome": "Cilindros e mesas",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "madeira",
+        "rosa",
+        "salvia",
+        "preto"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 20,
+        "caucao": 25,
+        "stock": 4
+      },
+      "venda": {
+        "preco": 62,
+        "prazo": 12
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "verde",
+      "selo": null,
+      "medidas": {
+        "l": 64,
+        "a": 56,
+        "p": 64
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "20 €/evento"
+    },
+    {
+      "id": "coroa-real",
+      "nome": "Coroa Real",
+      "resumo": "A coroa da casa, em dourado. Para princesas, reis e rainhas de qualquer idade.",
+      "categoria": "figuras-e-letras",
+      "categoriaNome": "Figuras e letras",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "cha-revelacao",
+        "comunhao"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Chá revelação",
+        "Comunhão"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "dourado",
+        "rosa",
+        "lilas"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 15,
+        "caucao": 15,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 42,
+        "prazo": 10
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "verde",
+      "selo": null,
+      "medidas": {
+        "l": 76,
+        "a": 66,
+        "p": 16
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "15 €/evento"
+    },
+    {
+      "id": "numero-gigante",
+      "nome": "Número Gigante",
+      "resumo": "A idade em grande: um metro de altura, de 0 a 9.",
+      "categoria": "figuras-e-letras",
+      "categoriaNome": "Figuras e letras",
+      "ocasioes": [
+        "aniversario"
+      ],
+      "ocasioesNomes": [
+        "Aniversário"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde",
+        "dourado"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 15,
+        "caucao": 15,
+        "stock": 10
+      },
+      "venda": {
+        "preco": 40,
+        "prazo": 8
+      },
+      "personalizavel": null,
+      "digitos": true,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "rosa",
+      "selo": null,
+      "medidas": {
+        "l": 60,
+        "a": 100,
+        "p": 5
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "15 €/evento"
+    },
+    {
+      "id": "borboleta-rendada",
+      "nome": "Borboleta Rendada",
+      "resumo": "Borboleta recortada como renda, de pé numa base. Linda à frente de um painel.",
+      "categoria": "figuras-e-letras",
+      "categoriaNome": "Figuras e letras",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "comunhao",
+        "casamento"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Comunhão",
+        "Casamento"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "rosa",
+        "lilas",
+        "dourado",
+        "salvia"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 15,
+        "caucao": 15,
+        "stock": 3
+      },
+      "venda": {
+        "preco": 45,
+        "prazo": 10
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "lilas",
+      "selo": null,
+      "medidas": {
+        "l": 90,
+        "a": 78,
+        "p": 16
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "15 €/evento"
+    },
+    {
+      "id": "letras-love",
+      "nome": "Letras LOVE",
+      "resumo": "Quatro letras de um metro, de pé. Para casamentos, pedidos e aniversários de namoro.",
+      "categoria": "figuras-e-letras",
+      "categoriaNome": "Figuras e letras",
+      "ocasioes": [
+        "casamento",
+        "empresa",
+        "aniversario"
+      ],
+      "ocasioesNomes": [
+        "Casamento",
+        "Empresas",
+        "Aniversário"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "dourado",
+        "rosa",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 45,
+        "caucao": 50,
+        "stock": 1
+      },
+      "venda": {
+        "preco": 120,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "verde",
+      "selo": null,
+      "medidas": {
+        "l": 270,
+        "a": 100,
+        "p": 6
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "45 €/evento"
+    },
+    {
+      "id": "lua-e-estrela",
+      "nome": "Lua e Estrela",
+      "resumo": "Lua crescente e estrela, cada uma na sua base. Vendem-se juntas.",
+      "categoria": "figuras-e-letras",
+      "categoriaNome": "Figuras e letras",
+      "ocasioes": [
+        "baby-shower",
+        "batizado",
+        "aniversario"
+      ],
+      "ocasioesNomes": [
+        "Baby shower",
+        "Batizado",
+        "Aniversário"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "dourado",
+        "azul",
+        "rosa"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 15,
+        "caucao": 15,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 45,
+        "prazo": 10
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "azul",
+      "selo": null,
+      "medidas": {
+        "l": 110,
+        "a": 84,
+        "p": 16
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "15 €/evento"
+    },
+    {
+      "id": "nome-personalizado",
+      "nome": "Nome em MDF",
+      "resumo": "O nome da festa, recortado à medida. Escreve-o e vê-o em 3D antes de encomendar.",
+      "categoria": "figuras-e-letras",
+      "categoriaNome": "Figuras e letras",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "dourado",
+        "rosa",
+        "lilas",
+        "azul",
+        "salvia",
+        "verde"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": null,
+      "venda": {
+        "preco": 32,
+        "prazo": 7,
+        "porLetra": 3,
+        "letrasIncluidas": 5
+      },
+      "personalizavel": {
+        "maxLetras": 12,
+        "exemplo": "Sofia"
+      },
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "salvia",
+      "selo": "Personalizado",
+      "medidas": {
+        "l": 70,
+        "a": 35,
+        "p": 14
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "32 €"
+    },
+    {
+      "id": "nuvem",
+      "nome": "Nuvem",
+      "resumo": "Nuvem fofa em MDF, de pé numa base. Para baby showers e batizados.",
+      "categoria": "figuras-e-letras",
+      "categoriaNome": "Figuras e letras",
+      "ocasioes": [
+        "baby-shower",
+        "batizado",
+        "cha-revelacao",
+        "aniversario"
+      ],
+      "ocasioesNomes": [
+        "Baby shower",
+        "Batizado",
+        "Chá revelação",
+        "Aniversário"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "azul",
+        "rosa",
+        "lilas"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 12,
+        "caucao": 15,
+        "stock": 3
+      },
+      "venda": {
+        "preco": 35,
+        "prazo": 8
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "rosa",
+      "selo": null,
+      "medidas": {
+        "l": 100,
+        "a": 53,
+        "p": 16
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "12 €/evento"
+    },
+    {
+      "id": "balao-cheguei-ao-mundo",
+      "nome": "Balão Cheguei ao Mundo",
+      "resumo": "O balão com o nome e doze nuvens gravadas, do primeiro mês ao primeiro ano. Para a fotografia de cada mês.",
+      "categoria": "personalizados",
+      "categoriaNome": "Personalizados",
+      "ocasioes": [
+        "baby-shower",
+        "batizado",
+        "aniversario"
+      ],
+      "ocasioesNomes": [
+        "Baby shower",
+        "Batizado",
+        "Aniversário"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "azul",
+        "rosa",
+        "lilas",
+        "salvia"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": null,
+      "venda": {
+        "preco": 35,
+        "prazo": 7
+      },
+      "personalizavel": {
+        "maxLetras": 12,
+        "exemplo": "Leonor"
+      },
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "salvia",
+      "selo": null,
+      "medidas": {
+        "l": 21,
+        "a": 31,
+        "p": 1
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "35 €"
+    },
+    {
+      "id": "enfeite-primeiro-natal",
+      "nome": "Enfeite do Primeiro Natal",
+      "resumo": "Árvore de MDF com o nome gravado e a estrela dourada com o ano. Para pendurar na árvore de Natal.",
+      "categoria": "personalizados",
+      "categoriaNome": "Personalizados",
+      "ocasioes": [
+        "batizado",
+        "baby-shower"
+      ],
+      "ocasioesNomes": [
+        "Batizado",
+        "Baby shower"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "marfim",
+        "rosa",
+        "azul",
+        "salvia"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": null,
+      "venda": {
+        "preco": 9,
+        "prazo": 5
+      },
+      "personalizavel": {
+        "maxLetras": 12,
+        "exemplo": "Tomás"
+      },
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "verde",
+      "selo": null,
+      "medidas": {
+        "l": 14,
+        "a": 17,
+        "p": 1
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "9 €"
+    },
+    {
+      "id": "quadro-primeiro-ano",
+      "nome": "Quadro do Primeiro Ano",
+      "resumo": "Treze molduras para a fotografia do primeiro dia e de cada mês, com o nome do bebé em relevo.",
+      "categoria": "personalizados",
+      "categoriaNome": "Personalizados",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower"
+      ],
+      "cor": "branco",
+      "cores": [
+        "branco",
+        "rosa",
+        "azul",
+        "lilas",
+        "salvia",
+        "dourado"
+      ],
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": null,
+      "venda": {
+        "preco": 45,
+        "prazo": 7
+      },
+      "personalizavel": {
+        "maxLetras": 12,
+        "exemplo": "Sofia"
+      },
+      "digitos": false,
+      "componentes": null,
+      "poupanca": 0,
+      "fundo": "rosa",
+      "selo": null,
+      "medidas": {
+        "l": 42,
+        "a": 56,
+        "p": 13
+      },
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "45 €"
+    },
+    {
+      "id": "cenario-encanto",
+      "nome": "Cenário Encanto",
+      "resumo": "Arco triplo, trio de cilindros e mesa de ripas: o cenário que mais se pede.",
+      "categoria": "cenarios",
+      "categoriaNome": "Cenários completos",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "baby-shower",
+        "cha-revelacao",
+        "casamento",
+        "comunhao",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Baby shower",
+        "Chá revelação",
+        "Casamento",
+        "Comunhão",
+        "Empresas"
+      ],
+      "cor": "base",
+      "cores": null,
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 89,
+        "caucao": 80,
+        "stock": 2
+      },
+      "venda": {
+        "preco": 280,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": [
+        {
+          "id": "arco-triplo-real",
+          "cor": "branco"
+        },
+        {
+          "id": "trio-cilindros",
+          "cor": "rosa"
+        },
+        {
+          "id": "mesa-ripas",
+          "cor": "madeira"
+        }
+      ],
+      "poupanca": 16,
+      "fundo": "rosa",
+      "selo": "Poupa 16 €",
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "89 €/evento"
+    },
+    {
+      "id": "cenario-jardim",
+      "nome": "Cenário Jardim",
+      "resumo": "Painel redondo em sálvia, cilindro vazado, dois cilindros e a borboleta rendada.",
+      "categoria": "cenarios",
+      "categoriaNome": "Cenários completos",
+      "ocasioes": [
+        "batizado",
+        "baby-shower",
+        "aniversario",
+        "comunhao",
+        "casamento"
+      ],
+      "ocasioesNomes": [
+        "Batizado",
+        "Baby shower",
+        "Aniversário",
+        "Comunhão",
+        "Casamento"
+      ],
+      "cor": "base",
+      "cores": null,
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 99,
+        "caucao": 90,
+        "stock": 1
+      },
+      "venda": {
+        "preco": 290,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": [
+        {
+          "id": "painel-redondo",
+          "cor": "salvia",
+          "tamanho": "200"
+        },
+        {
+          "id": "cilindro-vazado",
+          "cor": "branco"
+        },
+        {
+          "id": "cilindro",
+          "cor": "marfim",
+          "tamanho": "m"
+        },
+        {
+          "id": "cilindro",
+          "cor": "branco",
+          "tamanho": "p"
+        },
+        {
+          "id": "borboleta-rendada",
+          "cor": "branco"
+        }
+      ],
+      "poupanca": 13,
+      "fundo": "salvia",
+      "selo": "Poupa 13 €",
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "99 €/evento"
+    },
+    {
+      "id": "cenario-nuvem",
+      "nome": "Cenário Nuvem",
+      "resumo": "Trio de painéis em azul e branco, nuvem, lua e estrela. Para dar as boas-vindas.",
+      "categoria": "cenarios",
+      "categoriaNome": "Cenários completos",
+      "ocasioes": [
+        "baby-shower",
+        "batizado",
+        "cha-revelacao"
+      ],
+      "ocasioesNomes": [
+        "Baby shower",
+        "Batizado",
+        "Chá revelação"
+      ],
+      "cor": "base",
+      "cores": null,
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 75,
+        "caucao": 70,
+        "stock": 1
+      },
+      "venda": {
+        "preco": 210,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": [
+        {
+          "id": "trio-paineis-romanos",
+          "cor": "azul-branco-azul"
+        },
+        {
+          "id": "nuvem",
+          "cor": "branco"
+        },
+        {
+          "id": "lua-e-estrela",
+          "cor": "dourado"
+        }
+      ],
+      "poupanca": 12,
+      "fundo": "azul",
+      "selo": "Poupa 12 €",
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "75 €/evento"
+    },
+    {
+      "id": "cenario-amor",
+      "nome": "Cenário Amor",
+      "resumo": "Arco triplo marfim, letras LOVE e aparador em arco. Para o «sim» e para o copo-d’água.",
+      "categoria": "cenarios",
+      "categoriaNome": "Cenários completos",
+      "ocasioes": [
+        "casamento",
+        "empresa"
+      ],
+      "ocasioesNomes": [
+        "Casamento",
+        "Empresas"
+      ],
+      "cor": "base",
+      "cores": null,
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 110,
+        "caucao": 120,
+        "stock": 1
+      },
+      "venda": {
+        "preco": 300,
+        "prazo": 16
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": [
+        {
+          "id": "arco-triplo-real",
+          "cor": "marfim"
+        },
+        {
+          "id": "aparador-arco",
+          "cor": "branco"
+        },
+        {
+          "id": "letras-love",
+          "cor": "dourado"
+        }
+      ],
+      "poupanca": 15,
+      "fundo": "champanhe",
+      "selo": "Poupa 15 €",
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "110 €/evento"
+    },
+    {
+      "id": "cenario-princesa",
+      "nome": "Cenário Princesa",
+      "resumo": "Arco duplo rosa, coroa dourada, trio de cilindros e boleira. Reinar é obrigatório.",
+      "categoria": "cenarios",
+      "categoriaNome": "Cenários completos",
+      "ocasioes": [
+        "aniversario",
+        "batizado",
+        "comunhao"
+      ],
+      "ocasioesNomes": [
+        "Aniversário",
+        "Batizado",
+        "Comunhão"
+      ],
+      "cor": "base",
+      "cores": null,
+      "combinacoes": null,
+      "tamanhos": null,
+      "aluguer": {
+        "preco": 85,
+        "caucao": 80,
+        "stock": 1
+      },
+      "venda": {
+        "preco": 270,
+        "prazo": 14
+      },
+      "personalizavel": null,
+      "digitos": false,
+      "componentes": [
+        {
+          "id": "arco-duplo",
+          "cor": "rosa"
+        },
+        {
+          "id": "trio-cilindros",
+          "cor": "branco"
+        },
+        {
+          "id": "coroa-real",
+          "cor": "dourado"
+        },
+        {
+          "id": "boleira",
+          "cor": "dourado"
+        }
+      ],
+      "poupanca": 16,
+      "fundo": "rosa",
+      "selo": "Poupa 16 €",
+      "tresD": true,
+      "imagem": null,
+      "fotos": [],
+      "precoTexto": "85 €/evento"
+    }
+  ],
+  "categorias": [
+    {
+      "id": "arcos-e-paineis",
+      "nome": "Arcos e painéis",
+      "frase": "O fundo da festa: arcos em degrau, painéis romanos e redondos.",
+      "capa": "arco-triplo-real",
+      "capaCor": "branco",
+      "fundo": "rosa"
+    },
+    {
+      "id": "cilindros-e-mesas",
+      "nome": "Cilindros e mesas",
+      "frase": "Onde pousam o bolo, os doces e as flores.",
+      "capa": "trio-cilindros",
+      "capaCor": "branco",
+      "fundo": "azul"
+    },
+    {
+      "id": "figuras-e-letras",
+      "nome": "Figuras e letras",
+      "frase": "O nome, a idade e o tema, recortados em MDF.",
+      "capa": "coroa-real",
+      "capaCor": "branco",
+      "fundo": "verde"
+    },
+    {
+      "id": "personalizados",
+      "nome": "Personalizados",
+      "frase": "O nome gravado em MDF: o primeiro ano, o primeiro Natal e os meses do bebé.",
+      "capa": "quadro-primeiro-ano",
+      "capaCor": "branco",
+      "fundo": "lilas"
+    },
+    {
+      "id": "cenarios",
+      "nome": "Cenários completos",
+      "frase": "Peças que já combinam, num só aluguer e com desconto.",
+      "capa": "cenario-encanto",
+      "capaCor": "base",
+      "fundo": "salvia"
+    }
+  ],
+  "ocasioes": [
+    {
+      "id": "aniversario",
+      "nome": "Aniversário"
+    },
+    {
+      "id": "batizado",
+      "nome": "Batizado"
+    },
+    {
+      "id": "baby-shower",
+      "nome": "Baby shower"
+    },
+    {
+      "id": "cha-revelacao",
+      "nome": "Chá revelação"
+    },
+    {
+      "id": "casamento",
+      "nome": "Casamento"
+    },
+    {
+      "id": "comunhao",
+      "nome": "Comunhão"
+    },
+    {
+      "id": "empresa",
+      "nome": "Empresas"
+    }
+  ],
+  "cupoes": [
+    {
+      "codigo": "BEMVINDO10",
+      "tipo": "percentagem",
+      "valor": 10,
+      "minimo": 30,
+      "descricao": "10 % na primeira encomenda",
+      "primeiraEncomenda": true,
+      "validade": "2099-12-31"
+    },
+    {
+      "codigo": "NATAL15",
+      "tipo": "percentagem",
+      "valor": 15,
+      "minimo": 0,
+      "categorias": [
+        "cenarios"
+      ],
+      "descricao": "15 % nos cenários completos até 31 de dezembro",
+      "validade": "2099-12-31"
+    },
+    {
+      "codigo": "FESTA5",
+      "tipo": "valor",
+      "valor": 5,
+      "minimo": 40,
+      "descricao": "5 € de desconto a partir de 40 €",
+      "validade": "2099-12-31"
+    },
+    {
+      "codigo": "VOLTA10",
+      "tipo": "percentagem",
+      "valor": 10,
+      "minimo": 30,
+      "descricao": "10 % na próxima festa, para quem já encomendou",
+      "soClientes": true,
+      "validade": "2099-12-31"
+    }
+  ],
+  "entregas": {
+    "oficina": {
+      "nome": "Esposende (a confirmar)",
+      "horario": "Seg. a sáb., com hora marcada"
+    },
+    "zonas": [
+      {
+        "id": "z1",
+        "nome": "Zona 1",
+        "descricao": "Esposende, Barcelos, Póvoa de Varzim",
+        "preco": 15
+      },
+      {
+        "id": "z2",
+        "nome": "Zona 2",
+        "descricao": "Viana do Castelo, Vila do Conde, Braga, Famalicão",
+        "preco": 25
+      },
+      {
+        "id": "z3",
+        "nome": "Zona 3",
+        "descricao": "Porto, Maia, Matosinhos, Guimarães, Ponte de Lima",
+        "preco": 40
+      }
+    ],
+    "montagem": 20,
+    "envioCompra": {
+      "nome": "Transportadora (peças vendidas)",
+      "preco": 19,
+      "gratisAcima": 150
+    },
+    "aluguer": {
+      "levantamento": "na véspera da festa",
+      "devolucao": "no dia a seguir",
+      "antecedenciaMinimaDias": 3,
+      "folgaDias": 1,
+      "atrasoPorDia": 15,
+      "sinal": 50,
+      "restoDiasAntes": 7,
+      "cancelamento": {
+        "total": 30,
+        "metade": 7
+      }
+    },
+    "gratisZona1Acima": 150,
+    "janelas": [
+      {
+        "id": "manha",
+        "nome": "Manhã (9h–13h)"
+      },
+      {
+        "id": "tarde",
+        "nome": "Tarde (14h–19h)"
+      }
+    ]
+  },
+  "acabamentos": {
+    "branco": {
+      "nome": "Branco",
+      "hex": "#F3F1EC"
+    },
+    "marfim": {
+      "nome": "Marfim",
+      "hex": "#EFE3CB"
+    },
+    "rosa": {
+      "nome": "Rosa",
+      "hex": "#E9BDBB"
+    },
+    "lilas": {
+      "nome": "Lilás",
+      "hex": "#C9BADB"
+    },
+    "azul": {
+      "nome": "Azul-bebé",
+      "hex": "#B8D0DF"
+    },
+    "salvia": {
+      "nome": "Verde-sálvia",
+      "hex": "#A7B596"
+    },
+    "verde": {
+      "nome": "Verde-real",
+      "hex": "#55613D"
+    },
+    "terracota": {
+      "nome": "Terracota",
+      "hex": "#C9805F"
+    },
+    "mostarda": {
+      "nome": "Mostarda",
+      "hex": "#D8A94E"
+    },
+    "preto": {
+      "nome": "Preto",
+      "hex": "#2B2B29"
+    },
+    "dourado": {
+      "nome": "Dourado",
+      "hex": "#E6C77F"
+    },
+    "madeira": {
+      "nome": "Madeira natural",
+      "hex": "#D7B58B"
+    }
+  },
+  "pagamentos": {
+    "modo": "online"
+  }
+}

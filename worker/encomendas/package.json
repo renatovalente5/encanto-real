@@ -1,0 +1,9 @@
+{
+  "name": "encanto-real-encomendas",
+  "private": true,
+  "type": "module",
+  "description": "O Worker das encomendas e dos pagamentos da Encanto Real (Cloudflare). Sem dependências: fetch puro.",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

@@ -186,7 +186,7 @@ function compraHtml(ctx, prod) {
   <p class="compra__erro" data-erro role="alert" hidden></p>
   <ul class="ficha__linhas">
     <li>${icone('camiao')}<span>Levantamento grátis em ${ctx.dados.site.localidade}, ou entrega desde ${euros(primeiraZona)}. <a href="${u(ctx, '/ajuda/entregas/')}">Zonas e preços</a></span></li>
-    ${alugar ? h`<li data-so-modo="aluguer">${icone('escudo')}<span>Caução de ${euros(prod.aluguer.caucao)}, devolvida depois da recolha. <a href="${u(ctx, '/ajuda/como-alugar/')}">Como funciona</a></span></li>` : ''}
+    ${alugar ? h`<li data-so-modo="aluguer">${icone('escudo')}<span>Caução de ${euros(prod.aluguer.caucao)}, paga na entrega e devolvida na recolha. <a href="${u(ctx, '/ajuda/como-alugar/')}">Como funciona</a></span></li>` : ''}
     ${alugar && comprar ? h`<li data-so-modo="aluguer">${icone('etiqueta')}<span>Gostou? Se a comprar até 30 dias depois, desconta o aluguer.</span></li>` : ''}
     ${comprar && !prod.personalizavel ? h`<li data-so-modo="compra"${attrs({ hidden: alugar })}>${icone('girar')}<span>Tem 14 dias para desistir da compra. Garantia de 3 anos.</span></li>` : ''}
   </ul>
@@ -210,7 +210,7 @@ function regrasAluguerHtml(ctx) {
   <h2 id="t-regras" class="regras__titulo">O aluguer em cinco linhas</h2>
   <ul>
     <li>${icone('calendario')}<span><strong>Período:</strong> levanta (ou entregamos) na véspera e devolve no dia a seguir à festa.</span></li>
-    <li>${icone('escudo')}<span><strong>Caução:</strong> paga com a reserva e devolvida até 2 dias úteis depois da recolha.</span></li>
+    <li>${icone('escudo')}<span><strong>Caução:</strong> paga-se na entrega, não no site, e devolve-se na recolha.</span></li>
     <li>${icone('check')}<span><strong>Limpeza:</strong> não precisa de lavar. Só pedimos as peças sem fita-cola nem pregos.</span></li>
     <li>${icone('info')}<span><strong>Danos:</strong> riscos de uso não se pagam; uma peça partida desconta-se da caução.</span></li>
     <li>${icone('girar')}<span><strong>Desistir:</strong> devolvemos tudo até 30 dias antes, metade até 7 dias, e uma troca de data é grátis.</span></li>

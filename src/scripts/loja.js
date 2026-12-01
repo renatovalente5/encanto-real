@@ -1,8 +1,9 @@
 // A loja: data da festa (o que está livre), alugar/comprar, festa, cor, ordem, procura, e os separadores que
 // mudam de página sem voltar ao topo. O estado dos filtros vai no fragmento (#ocasiao=…), nunca em ?parâmetros.
 import { guardado, guardar, BASE, catalogo, ouvir } from './estado.js';
-import { euros, disponiveis, dataCurta, eDiaDeSemana, DESCONTO_SEMANA } from './regras.js';
+import { euros, dataCurta, eDiaDeSemana, DESCONTO_SEMANA } from './regras.js';
 import { escolherData } from './calendario.js';
+import { disponiveisAgora, ocupacaoConhecida, estadoOcupacao, pedirOcupacao, quandoMudar } from './ocupacao.js';
 
 const loja = document.querySelector('[data-loja]');
 const grelha = loja?.querySelector('[data-grelha]');
@@ -35,9 +36,12 @@ async function aplicar() {
   // data da festa
   const txt = loja.querySelector('[data-data-texto]');
   txt.textContent = festa ? `${dataCurta(festa)}${eDiaDeSemana(festa) ? ` · −${DESCONTO_SEMANA} %` : ''}` : 'Escolher';
+  // com os pagamentos ligados, a ocupação vem do servidor: até chegar (ou se não chegar), sem «Livre»/«Esgotado»
+  if (festa && modo === 'aluguer' && estadoOcupacao() === 'por-pedir') pedirOcupacao();
+  const sabe = ocupacaoConhecida();
   const zonaLivres = loja.querySelector('[data-so-livres]');
-  zonaLivres.hidden = !festa || modo !== 'aluguer';
-  filtros.livres = zonaLivres.querySelector('input').checked;
+  zonaLivres.hidden = !festa || modo !== 'aluguer' || !sabe;
+  filtros.livres = sabe && zonaLivres.querySelector('input').checked;
 
   let visiveis = 0;
   const q = normalizar(filtros.q);
@@ -52,8 +56,8 @@ async function aplicar() {
     // disponibilidade
     const av = c.querySelector('[data-disponibilidade]');
     let livre = true;
-    if (festa && modo === 'aluguer' && p.aluguer) {
-      const n = disponiveis(p, festa);
+    if (festa && modo === 'aluguer' && p.aluguer && sabe) {
+      const n = disponiveisAgora(p, festa);
       livre = n > 0;
       av.hidden = false;
       av.textContent = livre ? (n === 1 ? 'Última' : 'Livre') : 'Esgotado';
@@ -126,6 +130,7 @@ if (loja) {
   });
   addEventListener('hashchange', () => { lerFragmento(); aplicar(); });
   ouvir((chave) => { if (chave === 'festa' || chave === 'modo') aplicar(); });
+  quandoMudar(aplicar);
   // o separador aberto fica à vista na fila (telemóvel), excepto quando se veio de outro separador
   if (!document.documentElement.dataset.lugarDaLoja) {
     const atual = loja.querySelector('[data-separadores] [aria-current="page"]');

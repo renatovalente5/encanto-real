@@ -3,6 +3,9 @@
 //   node src/build.mjs --base=/pasta         se um dia o site estiver numa subpasta
 //   node src/build.mjs --ensaio-aberta --saida=.cache/aberta   como se a loja estivesse aberta, só para as provas
 //                                            (scripts/testar.mjs --aberta); não passa pela guarda dos dados legais
+//   node src/build.mjs --api=https://…       o Worker das encomendas (por omissão https://encomendas.encantoreal.pt)
+//   node src/build.mjs --pagamentos=online --saida=.cache/pagamentos   os pagamentos ligados sem mexer no
+//                                            content/site.json, só para a prova (scripts/provar-pagamentos.mjs)
 import { mkdir, rm, writeFile, readFile, cp, readdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -20,6 +23,14 @@ const BASE = arg('base', '');
 const SAIDA = join(RAIZ, arg('saida', '_site'));
 const SITE_URL = arg('site', 'https://encantoreal.pt');
 const ENSAIO_ABERTA = process.argv.includes('--ensaio-aberta');
+// O Worker das encomendas (docs/ENCOMENDAS.md): o site fala com ele em document.body.dataset.api.
+const API = arg('api', 'https://encomendas.encantoreal.pt').replace(/\/+$/, '');
+if (!/^https?:\/\/[^/\s]+(\/[^\s]*)?$/.test(API)) throw new Error(`--api tem de ser um endereço http(s): ${API}`);
+// Os pagamentos no site (content/site.json → pagamentos.modo): «desligados» (a pré-visualização de sempre) ou «online».
+// O --pagamentos=… só serve às provas: força o modo nesta construção, sem mexer no conteúdo.
+const MODOS_PAGAMENTO = ['desligados', 'online'];
+const FORCAR_PAGAMENTOS = arg('pagamentos', null);
+if (FORCAR_PAGAMENTOS !== null && !MODOS_PAGAMENTO.includes(FORCAR_PAGAMENTOS)) throw new Error(`--pagamentos tem de ser ${MODOS_PAGAMENTO.join(' ou ')}`);
 const avisosAbrir = new Set();
 
 async function escrever(caminho, conteudo) {
@@ -71,7 +82,17 @@ function catalogoJson(ctx) {
     produtos: produtos.map((p) => entradaCatalogo(p, { nomeCat, nomeOc })),
     categorias, ocasioes, cupoes, entregas,
     acabamentos: Object.fromEntries(Object.entries(ACABAMENTOS).map(([k, a]) => [k, { nome: a.nome, hex: a.hex }])),
+    // o modo dos pagamentos: o finalizar decide por ele, e o Worker lê-o daqui (cache de 60 s)
+    pagamentos: ctx.pagamentos,
   };
+}
+
+// O «pagamentos» do content/site.json, com o modo conferido: o que não for «online» fica «desligados» (o lado seguro).
+function pagamentosDoSite(site) {
+  const p = site.pagamentos && typeof site.pagamentos === 'object' && !Array.isArray(site.pagamentos) ? site.pagamentos : {};
+  if (p.modo != null && !MODOS_PAGAMENTO.includes(p.modo)) console.log(`aviso: pagamentos.modo «${p.modo}» não existe (content/site.json): ficam desligados`);
+  const modo = FORCAR_PAGAMENTOS || (p.modo === 'online' ? 'online' : 'desligados');
+  return { ...p, modo };
 }
 
 async function main() {
@@ -81,7 +102,7 @@ async function main() {
   let avisos = 0;
   const dados = await carregar(RAIZ, { aberta, avisar: (p) => { avisos++; if (!p.lembrete) console.log(`aviso: ${p.mensagem}${p.ficheiro ? ` (${p.ficheiro})` : ''}`); } });
   const versao = Date.now().toString(36);
-  const ctx = { base: BASE, siteUrl: SITE_URL, raiz: RAIZ, dados, versao, preVisualizacao: !ENSAIO_ABERTA && dados.site.preVisualizacao !== false, paginas: new Map() };
+  const ctx = { base: BASE, siteUrl: SITE_URL, raiz: RAIZ, dados, versao, preVisualizacao: !ENSAIO_ABERTA && dados.site.preVisualizacao !== false, paginas: new Map(), api: API, pagamentos: pagamentosDoSite(dados.site) };
   // as datas do mapa vêm do git: no CI o histórico tem de vir todo (fetch-depth: 0), senão saem todas iguais
   if (process.env.GITHUB_ACTIONS && historicoRaso(RAIZ)) throw new Error('clonagem rasa: o mapa do site precisa do histórico todo (fetch-depth: 0 no actions/checkout)');
   await rm(SAIDA, { recursive: true, force: true });
@@ -118,7 +139,7 @@ async function main() {
     if (falta.length || avisosAbrir.size) throw new Error(`a loja não pode abrir assim (content/site.json → "preVisualizacao": false):\n- falta: ${falta.join(', ') || 'nada'}\n- ${[...avisosAbrir].join('\n- ')}`);
   }
   const lembretes = dados.problemas.filter((p) => p.lembrete).length;
-  console.log(`ok: ${n} páginas em ${SAIDA.replace(RAIZ + '/', '')} (base «${BASE}») em ${Date.now() - t0} ms${lembretes ? ` · ${lembretes} lembretes (o que falta para abrir a loja)` : ''}`);
+  console.log(`ok: ${n} páginas em ${SAIDA.replace(RAIZ + '/', '')} (base «${BASE}», pagamentos ${ctx.pagamentos.modo}${FORCAR_PAGAMENTOS ? ' à força' : ''}) em ${Date.now() - t0} ms${lembretes ? ` · ${lembretes} lembretes (o que falta para abrir a loja)` : ''}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -1,8 +1,9 @@
 // A ficha de uma peça: alugar ou comprar, cores, tamanhos, número, nome, data da festa (com a disponibilidade),
 // o 3D ao vivo, juntar ao carrinho, vistos há pouco e partilhar.
 import { guardado, guardar, BASE, catalogo, aviso, ouvir, escreverTexto } from './estado.js';
-import { precoUnitario, euros, disponiveis, janelaAluguer, dataLonga, dataCurta, eDiaDeSemana, DESCONTO_SEMANA, iso, deIso, primeiraDataPossivel } from './regras.js';
+import { precoUnitario, euros, janelaAluguer, dataLonga, dataCurta, eDiaDeSemana, DESCONTO_SEMANA, iso, deIso, primeiraDataPossivel } from './regras.js';
 import { escolherData } from './calendario.js';
+import { disponiveisAgora, ocupacaoConhecida, estadoOcupacao, pedirOcupacao, quandoMudar } from './ocupacao.js';
 import { juntar } from './carrinho.js';
 import { cartaoHtml, pintarFavoritosEm } from './cartoes.js';
 
@@ -141,8 +142,14 @@ function iniciar() {
         const j = janelaAluguer(f);
         escreverTexto(btnData, dataLonga(f));
         escreverTexto(form.querySelector('[data-janela]'), `Levanta ${dataCurta(j.levantar)} · devolve ${dataCurta(j.devolver)}`);
-        const n = disponiveis(prod, f);
-        if (n <= 0) {
+        if (estadoOcupacao() === 'por-pedir') pedirOcupacao();
+        const n = ocupacaoConhecida() ? disponiveisAgora(prod, f) : null;
+        if (n === null) {
+          // com os pagamentos ligados, a ocupação vem do servidor: enquanto não chega (ou se não chegar), nada se
+          // bloqueia, e o servidor confere ao pagar
+          disp.className = 'disponibilidade';
+          escreverTexto(disp, estadoOcupacao() === 'falhou' ? 'Confirmamos se está livre quando pagar.' : 'A ver se está livre nesse dia…');
+        } else if (n <= 0) {
           disp.className = 'disponibilidade disponibilidade--esgotado';
           escreverTexto(disp, 'Esgotado nesse dia. Escolha outra data ou veja um cenário parecido.');
           podeReservar = false;
@@ -157,7 +164,7 @@ function iniciar() {
       }
     }
     const qtd = form.querySelector('[name="qtd"]');
-    if (e.modo === 'aluguer' && f) qtd.max = Math.max(1, disponiveis(prod, f));
+    if (e.modo === 'aluguer' && f) qtd.max = Math.max(1, ocupacaoConhecida() ? disponiveisAgora(prod, f) : prod.aluguer?.stock || 1);
     else qtd.max = 20;
     if (Number(qtd.value) > Number(qtd.max)) qtd.value = qtd.max;
     // chega a tempo? (compra)
@@ -217,7 +224,7 @@ function iniciar() {
       const nova = await escolherData({ produto: prod, atual: null });
       if (!nova) return;
       guardar('festa', nova);
-      if (disponiveis(prod, nova) <= 0) return;
+      if (ocupacaoConhecida() && disponiveisAgora(prod, nova) <= 0) return;
     }
     if (prod.personalizavel && !est.texto) {
       erro.textContent = prod.venda?.porLetra ? 'Escreva o nome que quer em MDF.' : 'Escreva o nome que quer na peça.';
@@ -230,6 +237,8 @@ function iniciar() {
   });
 
   ouvir((chave) => { if (chave === 'festa') atualizar(); });
+  // com os pagamentos ligados, a ocupação a sério chega depois (pede-se quando há data, ou quando o calendário abre)
+  quandoMudar(atualizar);
   atualizar();
 
   // ----------------------------------------------------------------- barra de compra no telemóvel

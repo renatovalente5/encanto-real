@@ -1,0 +1,55 @@
+/* O CATÁLOGO PUBLICADO (`/assets/catalogo.json`, feito pelo build do site): as peças, os preços, a caução, o
+ * stock do aluguer, as entregas, os cupões e o modo dos pagamentos. Lê-se de CATALOGO_URL (por omissão
+ * SITE_URL/assets/catalogo.json) com a cache da Cloudflare a 60 s no máximo: um preço mudado no painel vale
+ * no Worker daí a um minuto, e um pico de pedidos não martela o site. Um .json não entra na cache por
+ * omissão, daí o cacheEverything (o mesmo da LF Mobile).
+ *
+ * O site está no GitHub Pages: o Worker lê-o pela morada. Se um dia o site passar para um Worker da mesma
+ * zona, este fetch deixa de funcionar a partir de encomendas.encantoreal.pt (memória worker-na-mesma-zona):
+ * aí, uma service binding. */
+
+export const CACHE = Object.freeze({ cf: Object.freeze({ cacheTtl: 60, cacheEverything: true }) });
+
+export const siteUrl = (env) => String(env.SITE_URL || '').replace(/\/+$/, '');
+export const urlDoCatalogo = (env) => String(env.CATALOGO_URL || `${siteUrl(env)}/assets/catalogo.json`);
+
+export async function lerCatalogo(env) {
+  const url = urlDoCatalogo(env);
+  const r = await fetch(url, CACHE);
+  if (!r.ok) throw new Error(`catálogo ${url}: HTTP ${r.status}`);
+  const cat = await r.json();
+  if (!cat || typeof cat !== 'object' || !Array.isArray(cat.produtos) || !cat.entregas || !Array.isArray(cat.entregas.zonas)) {
+    throw new Error(`catálogo ${url}: sem a forma esperada`);
+  }
+  return cat;
+}
+
+/* O modo vem do catálogo (content/site.json → pagamentos.modo, que o build copia); sem `pagamentos` é
+   «desligados». A var MODO só o pode forçar para «desligados», como travão de emergência — nunca o
+   contrário. */
+export const modoDe = (cat, env) => (env.MODO === 'desligados' ? 'desligados' : (cat && cat.pagamentos && cat.pagamentos.modo === 'online' ? 'online' : 'desligados'));
+
+/* As peças por id, como o site as dá ao `calcular` (src/scripts/estado.js, catalogo: c.porId). */
+export const produtosPorId = (cat) => Object.fromEntries((cat.produtos || []).filter((p) => p && typeof p.id === 'string').map((p) => [p.id, p]));
+
+/* O stock do aluguer de cada peça (aluguer.stock), só das que se pedem. */
+export function stockDe(cat, ids) {
+  const porId = produtosPorId(cat);
+  return Object.fromEntries([...new Set(ids)].map((id) => [id, Math.max(0, Number((porId[id] && porId[id].aluguer && porId[id].aluguer.stock) || 0) | 0)]));
+}
+
+/* OS CENÁRIOS SÃO FEITOS DAS MESMAS PEÇAS (1 dez 2026): o «Cenário Encanto» e o «Cenário Amor» levam o mesmo
+   Arco Triplo Real do stock. Um cenário alugado segura-se a si (o stock dele é um tecto) E às peças de que é
+   feito, uma de cada por componente — o tamanho não conta, o stock é por peça. Só contam as peças que se
+   alugam (com aluguer.stock): uma que não se aluga não prende o cenário. → [{ id, nome, qtd }] por unidade. */
+export function componentesDe(p, porId) {
+  const m = new Map();
+  for (const c of (p && Array.isArray(p.componentes) ? p.componentes : [])) {
+    const q = c && porId[c.id];
+    if (!q || !q.aluguer || !(Number(q.aluguer.stock) > 0)) continue;
+    const x = m.get(q.id) || { id: q.id, nome: q.nome, qtd: 0 };
+    x.qtd += Math.max(1, Number(c.qtd) | 0 || 1);
+    m.set(q.id, x);
+  }
+  return [...m.values()];
+}

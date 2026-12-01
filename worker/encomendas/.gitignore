@@ -1,0 +1,4 @@
+# o estado local do wrangler dev e as vars dos ensaios (ENCOMENDAS_LOCAL, IFTHENPAY_API): nunca no git
+.wrangler/
+.dev.vars
+.dev.vars.*

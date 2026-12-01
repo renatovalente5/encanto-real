@@ -1,10 +1,12 @@
 # A loja Encanto Real em https://encantoreal.pt (GitHub Pages; o domínio está na Hostinger, com os A/AAAA do Pages e o
 # www em CNAME para renatovalente5.github.io). O endereço antigo renatovalente5.github.io/encanto-real/ reencaminha.
 #
-# Ainda é a PRÉ-VISUALIZAÇÃO (content/site.json → "preVisualizacao": true): noindex em todas as páginas, sem
-# pagamentos ligados (o «Pagar» abre uma janela de pré-visualização), a conta fica só no browser e os dados legais por
-# escrever aparecem como «[por confirmar: …]». As três propostas da página inicial ficam em /propostas/a/, /b/ e /c/.
-# Quando houver pagamentos e backoffice, o site passa para a Cloudflare.
+# Ainda é a PRÉ-VISUALIZAÇÃO (content/site.json → "preVisualizacao": true): noindex em todas as páginas, a conta fica só
+# no browser e os dados legais por escrever aparecem como «[por confirmar: …]». As três propostas da página inicial
+# ficam em /propostas/a/, /b/ e /c/.
+# Os pagamentos (1 dez 2026) ligam-se à parte, no painel (content/site.json → pagamentos.modo, «desligados» ou
+# «online»); desligados, o «Pagar» abre a janela de pré-visualização. O servidor das encomendas é o Worker
+# worker/encomendas (encomendas.encantoreal.pt), que se publica com o wrangler; o site fica no GitHub Pages.
 name: Pré-visualização
 
 on:
@@ -72,6 +74,11 @@ jobs:
         run: node scripts/testar-conteudo.mjs
         env:
           PYTHON: python
+      # O Worker das encomendas e dos pagamentos (worker/encomendas): publica-se à parte, com o wrangler, mas usa as
+      # regras deste site (src/scripts/regras.js) — uma mudança nelas tem de passar aqui antes de ir para o ar.
+      - name: Provar o Worker das encomendas
+        working-directory: worker/encomendas
+        run: npm test
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:

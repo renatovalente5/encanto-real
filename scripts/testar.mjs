@@ -72,7 +72,7 @@ for (const e of entradas) {
   else if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/.test(e.data)) falha(`data do mapa estranha em ${e.caminho}: ${e.data}`);
 }
 // a regra de 13 nov 2026: as legais, as de política e as de utilidade ficam fora; as de destino ficam dentro
-const FORA = ['/termos/', '/privacidade/', '/ajuda/litigios/', '/ajuda/entregas/', '/carrinho/', '/finalizar/', '/obrigado/', '/favoritos/', '/conta/', '/conta/entrar/', '/conta/criar/', '/conta/recuperar/', '/propostas/a/', '/propostas/b/', '/propostas/c/', '/404.html'];
+const FORA = ['/termos/', '/privacidade/', '/ajuda/litigios/', '/ajuda/entregas/', '/carrinho/', '/finalizar/', '/pagar/', '/obrigado/', '/favoritos/', '/conta/', '/conta/entrar/', '/conta/criar/', '/conta/recuperar/', '/propostas/a/', '/propostas/b/', '/propostas/c/', '/404.html'];
 for (const c of FORA) if (noMapa.has(c)) falha(`fora do Google mas no mapa: ${c}`);
 const conteudo = (pasta) => {
   const d = join(RAIZ, 'content', pasta);

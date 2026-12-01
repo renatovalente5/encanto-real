@@ -42,6 +42,10 @@ const I = {
   copiar: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
   editar: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   tela: '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20h7M12 17v3"/>',
+  telemovel: '<rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.3"/><path d="M10.6 18.2h2.8"/>',
+  cartao: '<rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.8h18M6.5 15h4"/>',
+  recibo: '<path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4V3.5z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+  aviso: '<path d="M12 4.2l8.6 15.1H3.4L12 4.2z"/><path d="M12 10.2v4.3M12 16.9v.1"/>',
 };
 
 export function sprite() {

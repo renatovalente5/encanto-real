@@ -5,7 +5,7 @@ import { icone } from './icones.mjs';
 import { u, pagina, cartao, imgProduto, imgCena, fundoDe, ogDaFotografia } from './base.mjs';
 import { grafo, ldArtigo, ldMigalhas, dataGit } from '../lib/seo.mjs';
 import { euros, DESCONTO_SEMANA } from '../scripts/regras.js';
-import { ralHtml, livroReclamacoes, destinatariosHtml, DIREITOS, CNPD_URL, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, GARANTIA_BENS, telefoneHtml, tipoDeLinha } from '../../legal-comum/index.mjs';
+import { ralHtml, livroReclamacoes, destinatarios, destinatariosHtml, esc as escLegal, DIREITOS, CNPD_URL, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, GARANTIA_BENS, telefoneHtml, tipoDeLinha } from '../../legal-comum/index.mjs';
 
 /* O telefone da loja (Loja › Contactos no painel), com a nota do custo da chamada logo a seguir (DL 59/2021). Só um
    número português que se sabe de que rede é (2…, 9…, 800…): sem a nota, não se mostra. */
@@ -103,16 +103,17 @@ function paginaComoAlugar(ctx) {
   const passos = [
     ['calendario', 'Escolha a data da festa', 'A loja mostra o que está livre nesse dia. De segunda a quinta, o aluguer tem −' + DESCONTO_SEMANA + ' %.'],
     ['saco', 'Escolha as peças e as cores', 'Uma a uma, um cenário completo, ou monte o seu em 3D.'],
-    ['escudo', 'Pague no site', `Tudo, ou ${a.sinal} % agora e o resto ${a.restoDiasAntes} dias antes. MB WAY, cartão ou Multibanco.`],
-    ['camiao', 'Levante ou receba', 'Na véspera, em Esposende, ou entregamos e montamos.'],
-    ['girar', 'Devolva no dia a seguir', 'Sem lavar nada. A caução volta em 2 dias úteis.'],
+    ['escudo', 'Pague no site', `Tudo, ou ${a.sinal} % agora e o resto até ${a.restoDiasAntes} dias antes. MB WAY, cartão ou Multibanco.`],
+    ['camiao', 'Levante ou receba', 'Na véspera, em Esposende, ou entregamos e montamos. A caução paga-se nessa altura.'],
+    ['girar', 'Devolva no dia a seguir', 'Sem lavar nada. A caução é devolvida na recolha.'],
   ];
   const corpo = h`<ol class="passos">${passos.map(([i, t, d]) => h`<li class="passo-cartao">${icone(i, 'icone icone--circulo-claro')}<div><h2>${t}</h2><p>${d}</p></div></li>`)}</ol>
   <h2>As regras do aluguer</h2>
   <dl class="regras-lista">
     <div><dt>Período</dt><dd>Levanta (ou entregamos) na véspera da festa e devolve no dia a seguir. Se o dia a seguir for domingo, devolve na segunda.</dd></div>
     <div><dt>Antecedência</dt><dd>Reservas até ${a.antecedenciaMinimaDias} dias antes da festa. Entre dois alugueres da mesma peça fica ${a.folgaDias} dia de folga, para a revermos.</dd></div>
-    <div><dt>Caução</dt><dd>Paga-se com a reserva e é devolvida até 2 dias úteis depois da recolha, por inteiro se as peças voltarem bem.</dd></div>
+    <div><dt>Sinal</dt><dd>Com a festa a mais de ${a.restoDiasAntes} dias, pode pagar só ${a.sinal} % do aluguer ao reservar. O resto, com a entrega, paga-se no site até ${a.restoDiasAntes} dias antes da festa, pela ligação que enviamos por email.</dd></div>
+    <div><dt>Caução</dt><dd>Não se paga no site: paga-se na entrega (ou quando levanta as peças) e é devolvida na recolha, por inteiro se as peças voltarem bem.</dd></div>
     <div><dt>Limpeza</dt><dd>Não precisa de lavar. Pedimos só que tire fitas-cola, pregos e restos de balões.</dd></div>
     <div><dt>Danos</dt><dd>Riscos e marcas de uso normal não se pagam. Uma peça partida ou pintada desconta-se da caução, pelo valor da reparação (exemplos: uma ripa, 15 €; repintar um cilindro, 25 €). Fotografamos as peças à saída e à chegada, e as fotografias ficam na sua conta.</dd></div>
     <div><dt>Atrasos</dt><dd>Cada dia de atraso na devolução custa ${euros(a.atrasoPorDia)}. Avise-nos e tentamos ajustar.</dd></div>
@@ -152,8 +153,8 @@ const PERGUNTAS = [
   ['Como sei se uma peça está livre no meu dia?', 'Escolha a data da festa no topo da loja: os cartões mostram «Livre» ou «Esgotado», e pode ver só o que está livre.'],
   ['As peças cabem no meu carro?', 'Cilindros, mesas e figuras cabem num carro normal. Os arcos e os painéis grandes têm mais de 1,80 m: para esses, escolha a entrega.'],
   ['Montam o cenário no local?', `Sim. Escolha «Entrega, montagem e recolha» no fim da encomenda (mais ${'20 €'}).`],
-  ['Tenho de pagar tudo de uma vez?', 'Nos alugueres, pode pagar 50 % ao reservar e o resto 7 dias antes da festa. Nas compras, paga ao encomendar.'],
-  ['Que formas de pagamento aceitam?', 'MB WAY, cartão (Visa e Mastercard) e referência Multibanco. Em iPhone, também Apple Pay.'],
+  ['Tenho de pagar tudo de uma vez?', 'Nos alugueres, pode pagar 50 % ao reservar e o resto no site até 7 dias antes da festa, pela ligação que lhe enviamos por email. Nas compras, paga ao encomendar.'],
+  ['Que formas de pagamento aceitam?', 'MB WAY, cartão (Visa e Mastercard) e referência Multibanco. A caução não se paga no site: paga-se na entrega.'],
   ['E se a festa for cancelada?', 'Devolvemos tudo até 30 dias antes e metade até 7 dias antes. Mudar a data uma vez é grátis.'],
   ['Posso pedir uma cor que não está na loja?', 'Na compra, sim: fazemos as peças por encomenda. Fale connosco e dizemos o prazo.'],
   ['Passam fatura?', 'Sim, com o seu NIF, se o escrever ao encomendar. A fatura chega por email e fica na sua conta.'],
@@ -224,15 +225,16 @@ function paginaTermos(ctx) {
   const { site, entregas } = ctx.dados;
   const e = site.empresa;
   const a = entregas.aluguer;
-  const corpo = h`<p class="atualizado">Atualizado a 24 de novembro de 2026.</p>
+  const corpo = h`<p class="atualizado">Atualizado a 1 de dezembro de 2026.</p>
   <h2>1. Quem vende e aluga</h2>
   <p>${e.nome || PC('nome ou firma')}, NIF ${e.nif || PC('NIF')}, com sede em ${e.morada || PC('morada')}, ${e.codigoPostal ? `${e.codigoPostal} ` : ''}${e.localidade}.${registoDaSociedade(e)} Email: ${site.email || PC('email')}.${telefoneDaLoja(site) ? h` Telefone: ${telefoneDaLoja(site)}.` : ''}</p>
   <h2>2. Preços e pagamento</h2>
-  <p>Os preços incluem IVA à taxa legal. A entrega, a montagem e a caução mostram-se à parte antes de pagar. Aceitamos MB WAY, cartão e referência Multibanco. Nos alugueres pode pagar ${a.sinal} % ao reservar e o resto ${a.restoDiasAntes} dias antes da festa; se o resto não for pago, a reserva pode ser cancelada.</p>
+  <p>Os preços incluem IVA à taxa legal. A entrega e a montagem mostram-se à parte antes de pagar. No site paga-se por MB WAY, cartão ou referência Multibanco, através da ifthenpay. A caução dos alugueres não se paga no site (ponto 4).</p>
   <h2>3. Como se faz a encomenda</h2>
-  <p>Escolhe as peças, a data (nos alugueres) e a entrega, revê o resumo e carrega em «Pagar». A encomenda fica feita quando o pagamento é aceite, e enviamos a confirmação por email. Pode corrigir os dados até carregar em «Pagar».</p>
+  <p>Escolhe as peças, a data (nos alugueres) e a entrega, revê o resumo e carrega em «Pagar». A encomenda fica feita quando o pagamento (ou o sinal) é aceite, e enviamos a confirmação por email. Pode corrigir os dados até carregar em «Pagar».</p>
   <h2>4. Aluguer</h2>
-  <p>O aluguer é para o dia da festa: as peças levantam-se (ou entregamos) na véspera e devolvem-se no dia seguinte. A caução é devolvida até 2 dias úteis depois da recolha; os danos para além do uso normal descontam-se da caução pelo valor da reparação, e cada dia de atraso custa ${euros(a.atrasoPorDia)}. Desistência: reembolso total até ${a.cancelamento.total} dias antes, 50 % até ${a.cancelamento.metade} dias antes; uma mudança de data é grátis, se houver disponibilidade. ${PC('se o aluguer para uma data certa tem ou não direito de livre resolução (DL 24/2014, art. 17.º, n.º 1, alínea l)) — confirmar com um advogado')}</p>
+  <p>O aluguer é para o dia da festa: as peças levantam-se (ou entregamos) na véspera e devolvem-se no dia seguinte. Pode pagar tudo ao reservar ou, com a festa a mais de ${a.restoDiasAntes} dias, só o sinal: ${a.sinal} % do aluguer, sem a entrega nem a caução. O resto (os outros ${100 - a.sinal} % e a entrega) paga-se no site até ${a.restoDiasAntes} dias antes da festa, pela ligação que enviamos por email; se não for pago nesse prazo, a reserva pode ser anulada.</p>
+  <p>A caução paga-se à parte, quando as peças são entregues ou levantadas, e é devolvida na recolha; os danos para além do uso normal descontam-se da caução pelo valor da reparação, e cada dia de atraso custa ${euros(a.atrasoPorDia)}. Desistência: reembolso total até ${a.cancelamento.total} dias antes, 50 % até ${a.cancelamento.metade} dias antes; uma mudança de data é grátis, se houver disponibilidade. ${PC('se o aluguer para uma data certa tem ou não direito de livre resolução (DL 24/2014, art. 17.º, n.º 1, alínea l)) — confirmar com um advogado')}</p>
   <h2>5. Compra</h2>
   <p>As peças compradas fazem-se por encomenda, no prazo indicado em cada ficha. ${LIVRE_RESOLUCAO}</p>
   <p>${SEM_LIVRE_RESOLUCAO_PERSONALIZADO}</p>
@@ -244,10 +246,29 @@ function paginaTermos(ctx) {
   return paginaTexto(ctx, { caminho: '/termos/', titulo: 'Termos e condições', frase: 'Do aluguer e da venda.', corpo, indexar: false, classe: 'pagina-legal' });
 }
 
+/* Quem trata dados por nós (RGPD, art. 28.º): a Cloudflare (o servidor das encomendas, o Worker, e os emails delas) e a
+   ifthenpay (os pagamentos). A entidade, o país e a base da transferência vêm do legal-comum; a finalidade é a desta
+   loja, porque o legal-comum só conhece a Cloudflare a alojar o site e a ifthenpay sem o cartão. Se a lista dele
+   deixar de trazer a frase tal e qual, o build pára (em vez de publicar a finalidade dele). */
+const SUBCONTRATANTES = { alojamento: 'cloudflare', pagamentos: ['ifthenpay'] };
+const FINALIDADES = {
+  cloudflare: 'o servidor das encomendas e o envio dos emails das encomendas',
+  ifthenpay: 'os pagamentos no site, por MB WAY, cartão e referência Multibanco',
+};
+function subcontratantesHtml() {
+  let html = destinatariosHtml(SUBCONTRATANTES, { formato: 'lista' });
+  for (const d of destinatarios(SUBCONTRATANTES)) {
+    if (!FINALIDADES[d.chave]) continue;
+    if (!html.includes(escLegal(d.finalidade))) throw new Error(`privacidade: o legal-comum mudou a frase de ${d.chave}`);
+    html = html.replace(escLegal(d.finalidade), escLegal(FINALIDADES[d.chave]));
+  }
+  return html;
+}
+
 function paginaPrivacidade(ctx) {
   const { site } = ctx.dados;
   const e = site.empresa;
-  const corpo = h`<p class="atualizado">Atualizado a 24 de novembro de 2026.</p>
+  const corpo = h`<p class="atualizado">Atualizado a 1 de dezembro de 2026.</p>
   <h2>Quem trata os seus dados</h2>
   <p>${e.nome || PC('nome ou firma')}, NIF ${e.nif || PC('NIF')}, ${e.morada || PC('morada')}. Contacto: ${site.email || PC('email')}.</p>
   <h2>Que dados e para quê</h2>
@@ -259,7 +280,7 @@ function paginaPrivacidade(ctx) {
   <h2>Quanto tempo</h2>
   <p>Encomendas e faturas: 10 anos, por obrigação fiscal. Conta: até a apagar. Novidades: até deixar de as querer.</p>
   <h2>Com quem os partilhamos</h2>
-  ${raw(destinatariosHtml({ alojamento: 'cloudflare', pagamentos: ['ifthenpay', 'stripe'], envioEmails: 'resend' }, { formato: 'lista' }))}
+  ${raw(subcontratantesHtml())}
   <p class="nota-pre">${icone('info')}Fornecedores previstos para a loja a sério; a confirmar quando abrir.</p>
   <h2>No seu browser</h2>
   <p>O carrinho, os favoritos e a data da festa guardam-se no seu browser (armazenamento local), só para o site funcionar. Não usamos cookies de publicidade nem de estatística.</p>

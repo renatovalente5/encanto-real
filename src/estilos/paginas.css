@@ -43,6 +43,7 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .campo-ajuda { font-size: 14px; color: var(--tinta-2); }
 .campo-erro, .formulario__erro, .compra__erro, .cupao__erro { color: var(--erro); font-size: 14px; font-weight: 600; }
 .formulario__certo, .cupao__certo { color: var(--certo); font-size: 14px; font-weight: 600; }
+.cupao__nota { color: var(--tinta-2); font-size: 14px; }
 .campos { display: grid; gap: 16px; }
 .campos--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .campos--morada { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -307,6 +308,10 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .totais__total dd, .totais__total dt { font-weight: 800; }
 .totais__nota { font-size: 13px; color: var(--tinta-2); }
 .totais__agora { font-size: 14px; color: var(--tinta-2); margin-top: 4px; }
+/* a caução fica fora do total: paga-se na entrega (ou no levantamento), não no site */
+.totais__caucao { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--azulejo-champanhe); font-size: 14px; }
+.totais__caucao small { color: var(--tinta-2); font-size: 13px; }
+.totais__caucao > span:last-child { font-weight: 600; white-space: nowrap; }
 .cupao { display: grid; gap: 8px; margin: 16px 0 6px; }
 .cupao label { font-weight: 600; font-size: 15px; }
 .cupao__campo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -348,7 +353,8 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .janelas { border: 0; padding: 0; margin: 0; }
 .janelas legend { float: left; width: 100%; margin-bottom: 8px; font-weight: 600; font-size: 15px; padding: 0; }
 .janelas legend + * { clear: both; }
-.metodos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* uma coluna por método à vista (os que o Worker não tem ligados escondem-se) */
+.metodos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 .metodo { position: relative; cursor: pointer; }
 .metodo input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .metodo > span { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 14px 8px; border-radius: 16px; border: 1.5px solid var(--linha); font-size: 14px; color: var(--tinta-2); transition: border-color .2s, background .2s; }
@@ -357,8 +363,12 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .metodo__logo--mb { color: #1A4C8F; }
 .metodo input:checked + span { border-color: var(--verde); background: var(--azulejo-salvia); box-shadow: inset 0 0 0 1px var(--verde); }
 .metodo input:focus-visible + span { outline: 2.5px solid var(--verde); outline-offset: 2px; }
-@media (max-width: 459px) { .metodos { grid-template-columns: minmax(0, 1fr); } .metodo > span { grid-template-columns: auto 1fr; justify-items: start; text-align: left; padding: 14px 16px; gap: 10px; } }
+@media (max-width: 459px) { .metodos { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); } .metodo > span { grid-template-columns: auto 1fr; justify-items: start; text-align: left; padding: 14px 16px; gap: 10px; } }
 .finalizar__seguro { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--tinta-2); }
+/* o que o servidor respondeu ao «Pagar» (e o que se pode fazer a seguir), mesmo por cima do botão */
+.finalizar__erro { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #FBE9E5; color: var(--erro); font-size: 15px; font-weight: 600; }
+.finalizar__erro-accoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.finalizar__erro-accoes .botao { background: var(--branco); }
 .finalizar__seguro .icone { width: 18px; height: 18px; color: var(--verde); }
 .finalizar__resumo { position: sticky; top: calc(var(--topo) + 20px); padding: 22px; border-radius: var(--raio-g); background: var(--branco); border: 1px solid var(--linha); }
 .finalizar__resumo-titulo { font: 600 21px/1.2 var(--titulos); margin-bottom: 14px; }
@@ -402,6 +412,57 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .convite-conta { display: grid; gap: 8px; justify-items: start; margin-top: 18px; padding: 24px; border-radius: var(--raio-g); background: var(--verde); color: var(--champanhe); }
 .convite-conta h2 { font: 600 23px/1.2 var(--titulos); }
 .convite-conta .botao { margin-top: 8px; background: var(--champanhe); color: var(--verde-noite); }
+/* a encomenda a sério (?e=&c=): as datas da festa, o que está pago e o que falta */
+.obrigado__selo--aviso { background: #FBE9E5; color: var(--erro); }
+.obrigado__cabeca > .botao { margin-top: 12px; }
+.festa-datas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.festa-datas li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--azulejo-salvia); color: var(--tinta-2); font-size: 13px; }
+.festa-datas strong { color: var(--tinta); font-size: 16px; white-space: nowrap; }
+.festa-datas .festa-datas__festa { background: var(--verde); color: var(--champanhe); }
+.festa-datas .festa-datas__festa strong { color: var(--champanhe); }
+.obrigado__totais { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linha); }
+.obrigado__pagamentos { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--linha); }
+.obrigado__falta dt, .obrigado__falta dd { color: var(--ouro); }
+
+/* --------------------------------------------------------------------------------------- pagar */
+/* Um cartão só, que muda de estado no mesmo sítio. A página tem pelo menos a altura do ecrã (o rodapé fica fora de
+   vista e nada salta quando o estado chega), o número da encomenda tem o lugar guardado e o relógio usa algarismos
+   da mesma largura. */
+.pagar { max-width: 600px; min-height: calc(100vh - var(--topo)); min-height: calc(100dvh - var(--topo)); padding-block: clamp(20px, 4vw, 48px); }
+.pagar__cartao { display: grid; gap: 18px; padding: clamp(20px, 3.4vw, 32px); border-radius: var(--raio-g); background: var(--branco); border: 1px solid var(--linha); }
+.pagar__cabeca { display: grid; justify-items: start; gap: 6px; }
+.pagar__selo { position: relative; display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 6px; border-radius: 50%; background: var(--azulejo-champanhe); color: var(--verde); }
+.pagar__selo .icone { width: 28px; height: 28px; }
+.pagar__selo[data-tom="certo"] { background: var(--verde); color: var(--champanhe); }
+.pagar__selo[data-tom="aviso"] { background: #FBE9E5; color: var(--erro); }
+.pagar__selo[data-tom="espera"] { background: var(--azulejo-salvia); }
+@media (prefers-reduced-motion: no-preference) {
+  .pagar__selo[data-tom="espera"]::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--verde); animation: pagar-roda 1.2s linear infinite; }
+}
+@keyframes pagar-roda { to { rotate: 360deg; } }
+.pagar__numero { min-height: 1.3em; }
+.pagar__titulo { font: 600 clamp(25px, 3vw, 34px)/1.15 var(--titulos); letter-spacing: -.015em; }
+.pagar__titulo:focus { outline: none; }
+.pagar__titulo:focus-visible { outline: 2.5px solid var(--verde); outline-offset: 4px; }
+.pagar__texto { color: var(--tinta-2); max-width: 52ch; }
+.pagar__relogio { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 16px; background: var(--azulejo-salvia); font-weight: 600; }
+.pagar__relogio strong { font: 700 30px/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; color: var(--verde-noite); }
+.pagar__referencia { display: grid; margin: 0; border: 1px solid var(--linha); border-radius: 18px; }
+.pagar__referencia > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'dt botao' 'dd botao'; align-items: center; gap: 2px 12px; padding: 12px 12px 12px 18px; }
+.pagar__referencia > div + div { border-top: 1px solid var(--linha); }
+.pagar__referencia dt { grid-area: dt; font-size: 14px; color: var(--tinta-2); }
+.pagar__referencia dd { grid-area: dd; margin: 0; font: 700 22px/1.2 var(--sans); font-variant-numeric: lining-nums tabular-nums; letter-spacing: .02em; overflow-wrap: anywhere; }
+/* a largura não muda com «Copiado» / «Selecione»: o botão não salta */
+.pagar__copiar { grid-area: botao; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 128px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--linha); background: var(--branco); color: var(--verde); font-weight: 600; font-size: 14px; }
+.pagar__copiar:hover { border-color: var(--verde); }
+.pagar__copiar .icone { width: 18px; height: 18px; }
+.pagar__nota { font-size: 15px; color: var(--tinta-2); }
+.pagar__escolha { display: grid; gap: 14px; padding-top: 16px; border-top: 1px solid var(--linha); }
+.pagar__abrir { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--verde); font-weight: 600; font-size: 16px; text-align: left; }
+.pagar__abrir .icone { width: 22px; height: 22px; transition: rotate .2s; }
+.pagar__abrir[aria-expanded="true"] .icone { rotate: 180deg; }
+.pagar__subtitulo { font: 600 20px/1.2 var(--titulos); }
+.pagar__form { display: grid; gap: 14px; }
 
 /* --------------------------------------------------------------------------------------- entrar e conta */
 .entrada { display: grid; place-items: center; padding-block: clamp(24px, 5vw, 64px); }

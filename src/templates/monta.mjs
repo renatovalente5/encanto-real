@@ -97,7 +97,7 @@ export function gerarMonta(ctx) {
       <div class="monta__cor" data-cor-de="mesa">${amostras(ctx, 'mesa', 'mesa-ripas', 'branco')}</div>
       ${grupoEscolha(ctx, { grupo: 'detalhes', titulo: 'Os detalhes', n: 4, lista: ESC.detalhes, atual: [], tipo: 'checkbox' })}
       <div class="monta__total" data-monta-total>
-        <div class="monta__soma"><span data-monta-pecas>4 peças</span><strong data-monta-preco>—</strong><small>aluguer por evento · caução <span data-monta-caucao>—</span></small></div>
+        <div class="monta__soma"><span data-monta-pecas>4 peças</span><strong data-monta-preco>—</strong><small>aluguer por evento · caução de <span data-monta-caucao>—</span>, paga na entrega</small></div>
         <button type="button" class="campo-data" data-abrir-calendario="monta">${icone('calendario')}<span><small>Data da festa</small><strong data-data-texto>Escolher</strong></span></button>
         <button type="submit" class="botao botao--verde botao--largo">Juntar tudo ao carrinho</button>
       </div>

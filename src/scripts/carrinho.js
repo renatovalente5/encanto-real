@@ -1,6 +1,6 @@
 // O carrinho: guardar, mudar e desenhar (gaveta e página /carrinho/). Os preços vêm sempre das regras.
-import { guardado, guardar, BASE, catalogo, aviso, ouvir } from './estado.js';
-import { calcular, euros, dataLonga, dataCurta, janelaAluguer, eDiaDeSemana, DESCONTO_SEMANA } from './regras.js';
+import { guardado, guardar, BASE, catalogo, aviso, ouvir, pagamentosOnline } from './estado.js';
+import { calcular, euros, dataLonga, dataCurta, janelaAluguer, eDiaDeSemana, DESCONTO_SEMANA, validarCupao, iso } from './regras.js';
 import { escolherData } from './calendario.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
 
@@ -34,6 +34,25 @@ export function tirar(chave) {
   const [tirado] = lista.splice(i, 1);
   guardar('carrinho', lista);
   aviso('Tirado do carrinho', { acao: 'Desfazer', fn: () => { const l = itens(); l.splice(i, 0, tirado); guardar('carrinho', l); } });
+}
+
+// Com os pagamentos ligados, quem sabe as encomendas anteriores de cada um é o Worker. Um cupão recusado aqui só por
+// isso (um «para clientes», que aqui se conta como primeira encomenda) vai na mesma, e o Worker decide: aplica-o
+// (e diz o total certo, num 409 «precos») ou recusa-o (400 «cupao»). Devolve o código a mandar, ou null.
+export function cupaoParaOWorker(r, cat, { hoje = iso(new Date()) } = {}) {
+  const codigo = guardado('cupao', null);
+  if (!codigo) return null;
+  if (r.motivoDesconto === 'cupao' && r.cupao) return r.cupao.codigo;
+  if (r.cupao) return null; // vale, mas o desconto de dia de semana é maior: não se gasta
+  const comHistoria = validarCupao(codigo, { cupoes: cat.cupoes, linhas: r.linhas, produtosPorId: cat.porId, hoje, primeiraEncomenda: false });
+  return comHistoria.ok ? comHistoria.cupao.codigo : null;
+}
+// a frase do cupão por baixo do campo: a recusa, o desconto, ou (online) «confirmamos ao pagar»
+export function fraseDoCupao(r, cat, opcoes) {
+  if (r.erroCupao && pagamentosOnline() && cupaoParaOWorker(r, cat, opcoes)) return '<p class="cupao__nota">Este código é para quem já encomendou: confirmamos ao pagar.</p>';
+  if (r.erroCupao) return `<p class="cupao__erro" role="alert">${esc(r.erroCupao)}</p>`;
+  if (r.cupao && r.motivoDesconto === 'cupao') return `<p class="cupao__certo">${esc(r.cupao.descricao)}.</p>`;
+  return '';
 }
 
 export async function resumo(extra = {}) {
@@ -85,13 +104,15 @@ function blocoFesta(r) {
   return `<div class="carrinho__festa"><svg class="icone"><use href="#i-calendario"/></svg><div><strong>Festa: ${dataLonga(f)}</strong><span>Levanta ${dataCurta(j.levantar)} · devolve ${dataCurta(j.devolver)}${eDiaDeSemana(f) ? ` · −${DESCONTO_SEMANA} % de dia de semana` : ''}</span></div><button type="button" class="ligacao-simples" data-mudar-data>Mudar</button></div>`;
 }
 
-export function totaisHtml(r, { comEntrega = false, entregaTexto } = {}) {
+// depoisDoTotal: o que vem logo a seguir ao total (no finalizar, o que se paga agora com o sinal)
+export function totaisHtml(r, { comEntrega = false, entregaTexto, depoisDoTotal = '' } = {}) {
   const linhas = [`<div><dt>Subtotal</dt><dd>${euros(r.subtotal, { semCentimosRedondos: false })}</dd></div>`];
   if (r.desconto) linhas.push(`<div class="totais__desconto"><dt>${r.motivoDesconto === 'semana' ? `Festa em dia de semana (−${DESCONTO_SEMANA} %)` : `Cupão ${esc(r.cupao?.codigo)}`}</dt><dd>−${euros(r.desconto, { semCentimosRedondos: false })}</dd></div>`);
   if (comEntrega) linhas.push(`<div><dt>${entregaTexto || 'Entrega'}</dt><dd>${r.envio == null ? 'a combinar' : r.envio === 0 ? 'Grátis' : euros(r.envio, { semCentimosRedondos: false })}</dd></div>`);
-  if (r.caucao) linhas.push(`<div><dt>Caução <small>(devolvida)</small></dt><dd>${euros(r.caucao, { semCentimosRedondos: false })}</dd></div>`);
   linhas.push(`<div class="totais__total"><dt>Total</dt><dd>${euros(r.total, { semCentimosRedondos: false })}</dd></div>`);
-  return `<dl class="totais">${linhas.join('')}</dl>${comEntrega ? '' : '<p class="totais__nota">A entrega calcula-se no passo seguinte, pelo código postal. Levantar em Esposende é grátis.</p>'}`;
+  // a caução não entra no total: paga-se à parte, na entrega (ou no levantamento), e devolve-se na recolha
+  const caucao = r.caucao ? `<p class="totais__caucao"><span>Caução <small>(paga-se na entrega)</small></span><span>${euros(r.caucao, { semCentimosRedondos: false })}</span></p>` : '';
+  return `<dl class="totais">${linhas.join('')}</dl>${depoisDoTotal}${caucao}${comEntrega ? '' : '<p class="totais__nota">A entrega calcula-se no passo seguinte, pelo código postal. Levantar em Esposende é grátis.</p>'}`;
 }
 
 async function desenhar(el, { compacta }) {
@@ -103,7 +124,7 @@ async function desenhar(el, { compacta }) {
   }
   el.innerHTML = `${blocoFesta(r)}
     <ul class="linhas">${r.linhas.map((l) => linhaHtml(l, cat, { compacta })).join('')}</ul>
-    ${compacta ? '' : `<form class="cupao" data-cupao><label for="cupao">Código de desconto</label><div class="cupao__campo"><input class="campo" id="cupao" name="cupao" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(guardado('cupao', '') || '')}" placeholder="Ex.: BEMVINDO10"><button class="botao botao--contorno" type="submit">Aplicar</button></div>${r.erroCupao ? `<p class="cupao__erro" role="alert">${esc(r.erroCupao)}</p>` : r.cupao ? `<p class="cupao__certo">${esc(r.cupao.descricao)}.</p>` : ''}</form>`}
+    ${compacta ? '' : `<form class="cupao" data-cupao><label for="cupao">Código de desconto</label><div class="cupao__campo"><input class="campo" id="cupao" name="cupao" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(guardado('cupao', '') || '')}" placeholder="Ex.: BEMVINDO10"><button class="botao botao--contorno" type="submit">Aplicar</button></div>${fraseDoCupao(r, cat)}</form>`}
     <div class="carrinho__resumo">
       ${totaisHtml(r)}
       <a class="botao botao--verde botao--largo" href="${BASE}/finalizar/" data-finalizar>Finalizar encomenda</a>

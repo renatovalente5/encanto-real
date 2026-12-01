@@ -1,8 +1,9 @@
 // «Monta o teu cenário»: as escolhas viram peças 3D (com lugar no palco), o preço soma-se e tudo vai para o
 // carrinho de uma vez. O estado vai no fragmento (#cena=…), para se poder partilhar.
 import { guardado, guardar, BASE, catalogo, aviso, ouvir } from './estado.js';
-import { euros, precoUnitario, caucaoUnitaria, dataCurta, disponiveis } from './regras.js';
+import { euros, precoUnitario, caucaoUnitaria, dataCurta } from './regras.js';
 import { escolherData } from './calendario.js';
+import { disponiveisAgora, ocupacaoConhecida, estadoOcupacao, pedirOcupacao, quandoMudar } from './ocupacao.js';
 import { juntar } from './carrinho.js';
 
 const raiz = document.querySelector('[data-monta]');
@@ -103,7 +104,7 @@ function atualizarAmostras(e) {
   raiz.querySelector('[data-digito]').hidden = !e.detalhes.includes('numero');
 }
 
-async function atualizar({ amostras = false } = {}) {
+async function atualizar({ amostras = false, semVisor = false } = {}) {
   const cat = await catalogo();
   window.__acabamentos = cat.acabamentos;
   let e = estado();
@@ -113,7 +114,9 @@ async function atualizar({ amostras = false } = {}) {
   const festa = guardado('festa', null);
   const total = venda.reduce((s, p) => s + (precoUnitario(cat.porId[p.produto], 'aluguer', { tamanho: p.tamanho }) || 0), 0);
   const caucao = venda.reduce((s, p) => s + caucaoUnitaria(cat.porId[p.produto]), 0);
-  const esgotadas = festa ? venda.filter((p) => disponiveis(cat.porId[p.produto], festa) <= 0).map((p) => cat.porId[p.produto].nome) : [];
+  // com os pagamentos ligados, a ocupação vem do servidor; até chegar (ou se não chegar), nada fica esgotado aqui
+  if (festa && estadoOcupacao() === 'por-pedir') pedirOcupacao();
+  const esgotadas = festa && ocupacaoConhecida() ? venda.filter((p) => disponiveisAgora(cat.porId[p.produto], festa) <= 0).map((p) => cat.porId[p.produto].nome) : [];
   raiz.querySelector('[data-monta-pecas]').textContent = `${venda.length} ${venda.length === 1 ? 'peça' : 'peças'}${esgotadas.length ? ` · esgotado a ${dataCurta(festa)}: ${esgotadas.join(', ')}` : ''}`;
   raiz.querySelector('[data-monta-preco]').textContent = venda.length ? euros(total) : '—';
   raiz.querySelector('[data-monta-caucao]').textContent = euros(caucao);
@@ -121,7 +124,7 @@ async function atualizar({ amostras = false } = {}) {
   // fragmento para partilhar
   const frag = new URLSearchParams({ f: e.fundo, cf: e.cores.fundo || '', p: e.pedestais, cp: e.cores.pedestais || '', m: e.mesa, cm: e.cores.mesa || '', d: e.detalhes.join('.'), n: e.digito });
   history.replaceState(null, '', `${location.pathname}#${frag}`);
-  if (visor) {
+  if (visor && !semVisor) {
     clearTimeout(atualizar.t);
     atualizar.t = setTimeout(() => visor.trocar(itens3d(e, lista), { reenquadrar: true }), 120);
   }
@@ -185,9 +188,12 @@ if (raiz) {
       guardar('festa', nova);
       ({ venda, esgotadas } = await atualizar());
     }
+    // com os pagamentos ligados, espera-se pela ocupação a sério (uns segundos, no máximo); sem ela, segue
+    if (!ocupacaoConhecida()) { await pedirOcupacao(); ({ venda, esgotadas } = await atualizar({ semVisor: true })); }
     if (esgotadas.length) { aviso(`Esgotado nesse dia: ${esgotadas.join(', ')}. Troque a peça ou a data.`); return; }
     for (const p of venda) juntar({ id: p.produto, modo: 'aluguer', cor: p.cor, tamanho: p.tamanho || null, digito: p.digito ?? null, qtd: 1 });
     window.abrirGaveta?.('carrinho');
   });
   ouvir((chave) => { if (chave === 'festa') atualizar(); });
+  quandoMudar(() => atualizar({ semVisor: true }));
 }
