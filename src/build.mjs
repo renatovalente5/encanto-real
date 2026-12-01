@@ -28,7 +28,7 @@ const API = arg('api', 'https://encomendas.encantoreal.pt').replace(/\/+$/, '');
 if (!/^https?:\/\/[^/\s]+(\/[^\s]*)?$/.test(API)) throw new Error(`--api tem de ser um endereço http(s): ${API}`);
 // Os pagamentos no site (content/site.json → pagamentos.modo): «desligados» (a pré-visualização de sempre) ou «online».
 // O --pagamentos=… só serve às provas: força o modo nesta construção, sem mexer no conteúdo.
-const MODOS_PAGAMENTO = ['desligados', 'online'];
+const MODOS_PAGAMENTO = ['desligados', 'online', 'pausa'];
 const FORCAR_PAGAMENTOS = arg('pagamentos', null);
 if (FORCAR_PAGAMENTOS !== null && !MODOS_PAGAMENTO.includes(FORCAR_PAGAMENTOS)) throw new Error(`--pagamentos tem de ser ${MODOS_PAGAMENTO.join(' ou ')}`);
 const avisosAbrir = new Set();
@@ -87,12 +87,16 @@ function catalogoJson(ctx) {
   };
 }
 
-// O «pagamentos» do content/site.json, com o modo conferido: o que não for «online» fica «desligados» (o lado seguro).
+// O «pagamentos» do content/site.json, com o modo conferido: «online», «pausa» (1 dez 2026: o interruptor do painel, para
+// as férias ou uma avaria — nada de encomendas novas, e o aviso do dono no carrinho e no finalizar) ou «desligados» (a
+// pré-visualização de antes de abrir; e o que não for nenhum, o lado seguro). O aviso: uma linha, até 200 letras.
 function pagamentosDoSite(site) {
   const p = site.pagamentos && typeof site.pagamentos === 'object' && !Array.isArray(site.pagamentos) ? site.pagamentos : {};
   if (p.modo != null && !MODOS_PAGAMENTO.includes(p.modo)) console.log(`aviso: pagamentos.modo «${p.modo}» não existe (content/site.json): ficam desligados`);
-  const modo = FORCAR_PAGAMENTOS || (p.modo === 'online' ? 'online' : 'desligados');
-  return { ...p, modo };
+  const modo = FORCAR_PAGAMENTOS || (p.modo === 'online' || p.modo === 'pausa' ? p.modo : 'desligados');
+  const aviso = typeof p.aviso === 'string' ? p.aviso.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  const { aviso: _fora, ...resto } = p;
+  return { ...resto, modo, ...(aviso ? { aviso } : {}) };
 }
 
 async function main() {

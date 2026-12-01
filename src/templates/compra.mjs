@@ -20,9 +20,14 @@ function metodosHtml(ctx, { mbway, mb, cartao, marcado = null }) {
   return h`<div class="metodos" role="radiogroup" aria-label="Forma de pagamento">${um('MBWAY', mbway, 'mbway', 'Telemóvel')}${um('MB', mb, 'mb', 'Referência')}${um('CCARD', cartao, 'cartao', 'Cartão')}</div>`;
 }
 
+/* A PAUSA DOS PAGAMENTOS (content/site.json → pagamentos.modo = "pausa", o interruptor do painel): o aviso do dono,
+   ou a frase por omissão, no carrinho e no finalizar. Nada de encomendas novas; quem já encomendou paga na /pagar/. */
+const avisoDaPausa = (ctx) => (ctx.pagamentos?.modo !== 'pausa' ? '' : h`<div class="aviso-pausa" role="status" data-aviso-pausa>${icone('info')}<p><strong>Os pagamentos no site estão em pausa.</strong> ${ctx.pagamentos.aviso || 'Pode juntar peças ao carrinho e encomendar daqui a uns dias.'} <a href="${u(ctx, '/contactos/')}">Falar connosco</a></p></div>`);
+
 function paginaCarrinho(ctx) {
   const corpo = h`<div class="contentor carrinho-pagina">
   <header class="pagina__cabeca"><h1 class="pagina__titulo">Carrinho</h1></header>
+  ${avisoDaPausa(ctx)}
   <div class="carrinho-pagina__corpo" data-carrinho-pagina><p>A carregar…</p></div>
 </div>`;
   return pagina(ctx, { titulo: 'Carrinho', caminho: '/carrinho/', corpo, indexar: false, classe: 'pagina-carrinho', scripts: ['carrinho.js'] });
@@ -44,6 +49,7 @@ function paginaFinalizar(ctx) {
     <a class="ligacao-seta ligacao-seta--voltar" href="${u(ctx, '/carrinho/')}">${icone('setaEsq')} Carrinho</a>
     <h1 class="pagina__titulo">Finalizar encomenda</h1>
   </header>
+  ${avisoDaPausa(ctx)}
   <div class="finalizar__grelha">
     <details class="finalizar__resumo-movel" data-resumo-movel>
       <summary><span>${icone('saco')} Resumo</span><strong data-total-movel></strong></summary>

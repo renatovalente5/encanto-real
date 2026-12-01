@@ -5,6 +5,8 @@ export const BASE = document.documentElement.dataset.base || '';
 // que vai no catálogo): com eles «desligados», a pré-visualização não fala com servidor nenhum.
 export const API = (document.body?.dataset.api || '').replace(/\/+$/, '');
 export const pagamentosOnline = () => document.body?.dataset.pagamentos === 'online';
+// A loja a sério (os pagamentos ligados, ou em pausa pelo painel): as reservas e a ocupação vêm do Worker.
+export const lojaASerio = () => ['online', 'pausa'].includes(document.body?.dataset.pagamentos);
 const PREFIXO = 'er:';
 const ouvintes = new Set();
 

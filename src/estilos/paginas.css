@@ -623,3 +623,9 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 @media (max-width: 599px) { .contactos__lista { grid-template-columns: minmax(0, 1fr); } }
 /* a nota do custo da chamada junto do número (DL 59/2021), mais pequena do que ele */
 .nota-chamada { font-size: .82em; font-weight: 400; color: var(--tinta-2); }
+
+/* a pausa dos pagamentos (o interruptor do painel): o aviso do dono no carrinho e no finalizar */
+.aviso-pausa { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 20px; padding: 14px 16px; border-radius: 16px; background: var(--azulejo-areia, #F3EBDD); border: 1.5px solid var(--linha); color: var(--tinta); }
+.aviso-pausa .icone { flex: none; margin-top: 2px; }
+.aviso-pausa p { margin: 0; line-height: 1.5; }
+.aviso-pausa a { color: inherit; font-weight: 600; text-underline-offset: 3px; }

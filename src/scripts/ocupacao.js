@@ -2,19 +2,19 @@
 // reservas de exemplo de sempre (ocupadasExemplo). Com os pagamentos ligados, a ocupação a sério do Worker
 // (GET /ocupacao, docs/ENCOMENDAS.md §5): pede-se uma vez por página, quando faz falta, e fica em memória.
 // Sem resposta, nada aparece esgotado e a data escolhe-se na mesma: o Worker confere ao pagar.
-import { API, pagamentosOnline } from './estado.js';
+import { API, lojaASerio } from './estado.js';
 import { iso, somarDias, ocupadasExemplo, disponiveis } from './regras.js';
 
 const DIAS = 370; // as festas vão até daqui a um ano; a janela (levantar → devolver) passa um ou dois dias
 const ESPERA_MS = 8000;
 let mapa = null; // { <id da peça>: { 'AAAA-MM-DD': unidades } }
-let estado = pagamentosOnline() ? 'por-pedir' : 'exemplo'; // 'exemplo' | 'por-pedir' | 'a-carregar' | 'pronta' | 'falhou'
+let estado = lojaASerio() ? 'por-pedir' : 'exemplo'; // 'exemplo' | 'por-pedir' | 'a-carregar' | 'pronta' | 'falhou'
 let pedido = null;
 const ouvintes = new Set();
 
 // a função que o disponiveis() das regras recebe
 export function ocupadas(id, dia) {
-  if (!pagamentosOnline()) return ocupadasExemplo(id, dia);
+  if (!lojaASerio()) return ocupadasExemplo(id, dia);
   return Number(mapa?.[id]?.[dia]) || 0;
 }
 
@@ -42,7 +42,7 @@ function juntar(a, b) {
 }
 
 export function pedirOcupacao() {
-  if (!pagamentosOnline()) return Promise.resolve();
+  if (!lojaASerio()) return Promise.resolve();
   if (!API) { estado = 'falhou'; return Promise.resolve(); }
   pedido ||= (async () => {
     estado = 'a-carregar'; // quem pediu já mostra «a ver…»: só se avisa quando chegar

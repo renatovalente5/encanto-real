@@ -27,7 +27,20 @@ export async function lerCatalogo(env) {
 /* O modo vem do catálogo (content/site.json → pagamentos.modo, que o build copia); sem `pagamentos` é
    «desligados». A var MODO só o pode forçar para «desligados», como travão de emergência — nunca o
    contrário. */
-export const modoDe = (cat, env) => (env.MODO === 'desligados' ? 'desligados' : (cat && cat.pagamentos && cat.pagamentos.modo === 'online' ? 'online' : 'desligados'));
+export const modoDe = (cat, env) => {
+  if (env.MODO === 'desligados') return 'desligados';
+  const m = cat && cat.pagamentos && cat.pagamentos.modo;
+  return m === 'online' || m === 'pausa' ? m : 'desligados';
+};
+/* A PAUSA (1 dez 2026, o Renato: «para o caso do cliente ir de férias ou ter alguma coisa em baixo»): o interruptor do
+   painel põe `pagamentos.modo = "pausa"` e, se quiser, um `aviso` para os clientes. Em pausa não há encomendas novas
+   (o /checkout responde 503 com o aviso); as que já existem continuam a pagar-se (o resto de uma reserva, um pedido
+   outra vez). «desligados» fica só para a pré-visualização de antes de abrir. O aviso: uma linha, até 200 letras. */
+export const PAUSA_POR_OMISSAO = 'Os pagamentos no site estão em pausa. Tente daqui a uns dias, ou fale connosco.';
+export const avisoDe = (cat) => {
+  const a = cat && cat.pagamentos && typeof cat.pagamentos.aviso === 'string' ? cat.pagamentos.aviso.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+  return a || null;
+};
 
 /* As peças por id, como o site as dá ao `calcular` (src/scripts/estado.js, catalogo: c.porId). */
 export const produtosPorId = (cat) => Object.fromEntries((cat.produtos || []).filter((p) => p && typeof p.id === 'string').map((p) => [p.id, p]));

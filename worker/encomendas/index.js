@@ -23,7 +23,7 @@
  * (§11 do contrato). */
 
 import { json, lerCorpoJson } from './http.js';
-import { lerCatalogo, modoDe, siteUrl, stockDe } from './catalogo.js';
+import { lerCatalogo, modoDe, avisoDe, PAUSA_POR_OMISSAO, siteUrl, stockDe } from './catalogo.js';
 import { validarPedido, ErroDoPedido, diaValido, diaCurtoPT } from './pedido.js';
 import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, vistaPublica, iguais, RE_ID, RE_CHAVE, agoraISO, hojeLisboa, letraAPagar, primeiraParte } from './encomenda.js';
 import { metodosLigados, telemovelMbway, estadoMbway, MBWAY_SEGUNDOS } from './ifthenpay.js';
@@ -126,7 +126,10 @@ async function checkout(request, env, cors) {
   // Sem pagamentos ligados (o modo do catálogo, ou nenhum método com chave e a chave de backoffice que os
   // confirma: ifthenpay.js, metodosLigados), não há encomendas pelo site.
   const ligados = metodosLigados(env);
-  if (modoDe(cat, env) !== 'online' || !ligados.length) return json({ erro: DESLIGADOS }, 503, cors);
+  const modo = modoDe(cat, env);
+  // em pausa, nada de encomendas novas: a frase é o aviso do dono (o site mostra-o antes, isto é a guarda)
+  if (modo === 'pausa') return json({ erro: avisoDe(cat) || PAUSA_POR_OMISSAO, campo: 'pausa' }, 503, cors);
+  if (modo !== 'online' || !ligados.length) return json({ erro: DESLIGADOS }, 503, cors);
 
   const hoje = hojeLisboa();
   // O índice do cliente (a primeira encomenda e os cupões já usados), só quando há cupão.
@@ -234,7 +237,8 @@ async function pagar(request, env, cors) {
   let cat;
   try { cat = await lerCatalogo(env); } catch (err) { console.error('catálogo por ler:', err.message); return json({ erro: 'Não conseguimos confirmar o pagamento agora. Tente daqui a um minuto.' }, 503, cors); }
   const ligados = metodosLigados(env);
-  if (modoDe(cat, env) !== 'online' || !ligados.length) return json({ erro: DESLIGADOS }, 503, cors);
+  // em pausa, uma encomenda que já existe continua a pagar-se (o resto de uma reserva, outro pedido)
+  if (!['online', 'pausa'].includes(modoDe(cat, env)) || !ligados.length) return json({ erro: DESLIGADOS }, 503, cors);
   const enc = await lerEncomenda(env, e);
   if (!enc || !iguais(enc.chave, c)) return naoHa();
   const r = escolherMetodo(corpo.metodo, corpo.telemovel || (enc.cliente || {}).telefone, ligados);
@@ -284,7 +288,8 @@ async function metodos(env, cors) {
   let cat;
   try { cat = await lerCatalogo(env); } catch (e) { console.error('catálogo por ler:', e.message); return json({ erro: 'Não conseguimos ler a loja agora. Tente daqui a um minuto.' }, 503, cors); }
   const modo = modoDe(cat, env);
-  return json({ modo, metodos: modo === 'online' ? metodosLigados(env) : [] }, 200, cors);
+  // em pausa os métodos continuam (a /pagar/ das encomendas que já existem usa-os); o finalizar vê o `modo` e o `aviso`
+  return json({ modo, metodos: modo === 'online' || modo === 'pausa' ? metodosLigados(env) : [], ...(modo === 'pausa' ? { aviso: avisoDe(cat) || PAUSA_POR_OMISSAO } : {}) }, 200, cors);
 }
 
 /* ---------------------------------------------------------------- GET /ocupacao

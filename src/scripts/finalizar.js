@@ -84,10 +84,15 @@ async function abrirCalendario(atual) {
   return nova;
 }
 
+// Em pausa (o interruptor do painel): o aviso está na página (compra.mjs, avisoDaPausa); o «Pagar» não segue e a
+// janela da pré-visualização nunca abre — os clientes são a sério.
+const emPausa = () => document.body?.dataset.pagamentos === 'pausa';
+
 async function recalcular() {
   if (saindo) return;
   const cat = await catalogo();
   if (cat.pagamentos?.modo === 'online' && !online) { online = true; ligarOnline(); }
+  if (emPausa()) { mostrarMetodos([], { semRecalcular: true }); const b = raiz.querySelector('[data-pagar]'); b.disabled = true; escreverTexto(b, 'Pagamentos em pausa'); }
   const lista = itens();
   const resumoEl = raiz.querySelector('[data-resumo-finalizar]');
   if (!lista.length) {
@@ -147,7 +152,7 @@ async function recalcular() {
   const total = dele ? eurosDe(dele.total_cents) : euros(r.total, { semCentimosRedondos: false });
   const agoraJa = dele ? eurosDe(dele.agora_cents) : euros(r.aPagarAgora, { semCentimosRedondos: false });
   escreverHtml(raiz.querySelector('[data-total-botao]'), `<span>Total</span><strong>${total}</strong>${agoraJa !== total ? `<small>Agora ${agoraJa}</small>` : ''}`);
-  if (!enviando) escreverTexto(raiz.querySelector('[data-pagar]'), `Pagar ${agoraJa}`);
+  if (!enviando && !emPausa()) escreverTexto(raiz.querySelector('[data-pagar]'), `Pagar ${agoraJa}`);
   // métodos
   const m = escolhido('metodo');
   raiz.querySelector('[data-metodo-mbway]').hidden = m !== 'mbway';
@@ -258,7 +263,7 @@ function novoNumero() {
 // Os métodos que o Worker tem ligados (GET /metodos): os outros escondem-se. Sem resposta, ficam os três (o Worker
 // recusa um que não esteja ligado). Sem nenhum, o «Pagar» não segue.
 let semMetodos = false;
-function mostrarMetodos(lista) {
+function mostrarMetodos(lista, { semRecalcular = false } = {}) {
   if (!Array.isArray(lista)) return;
   for (const l of raiz.querySelectorAll('[data-metodo]')) {
     const fora = !lista.includes(l.dataset.metodo);
@@ -272,9 +277,10 @@ function mostrarMetodos(lista) {
     if (primeiro) primeiro.checked = true;
   }
   semMetodos = !lista.length;
-  raiz.querySelector('[data-sem-metodos]').hidden = !semMetodos;
+  // em pausa o aviso de cima já diz tudo: a nota «em pausa» dos métodos não se repete
+  raiz.querySelector('[data-sem-metodos]').hidden = !semMetodos || emPausa();
   raiz.querySelector('[data-pagar]').disabled = semMetodos;
-  recalcular();
+  if (!semRecalcular) recalcular();
 }
 function ligarOnline() {
   if (!API) { mostrarMetodos([]); return; }
@@ -492,7 +498,7 @@ if (form) {
   });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (enviando) return;
+    if (enviando || emPausa()) return; // em pausa nada segue (e a janela da pré-visualização nunca abre)
     await recalcular();
     const erros = validar();
     if (erros.length) {

@@ -31,7 +31,7 @@ outras. Onde não disser nada, vale o da LF Mobile.
 
 ## 1. Modos
 
-`content/site.json` → `"pagamentos": { "modo": "desligados" | "online" }`; o build copia-o para o catálogo
+`content/site.json` → `"pagamentos": { "modo": "desligados" | "online" | "pausa", "aviso"?: "…" }`; o build copia-o para o catálogo
 (`catalogo.json` → `pagamentos`). O Worker lê o modo do catálogo (cache de 60 s); a var `MODO = "desligados"`
 força-o como travão de emergência.
 
@@ -39,9 +39,14 @@ força-o como travão de emergência.
   Worker responde 503 `{ erro: 'Os pagamentos no site ainda não estão ligados.' }` ao `/checkout` e ao `/pagar`.
 - `online`: o finalizar fala com o Worker. Sem nenhum método ligado (`metodosLigados`: as chaves e a de
   backoffice) também 503.
+- `pausa` (1 dez 2026, o interruptor do painel, para as férias ou uma avaria): nada de encomendas NOVAS — o carrinho e o
+  finalizar mostram o aviso (`aviso`: a frase do dono, uma linha, até 200 letras; sem ela, a frase por omissão) e o
+  «Pagar» fica bloqueado (nunca a janela da pré-visualização); o Worker responde 503 `{ erro: <aviso>, campo: 'pausa' }`
+  ao `/checkout`. As encomendas que já existem continuam a pagar-se (o `/pagar`: o resto de uma reserva, outro pedido),
+  e o `/metodos` diz `{ modo: 'pausa', metodos: [...], aviso }`. A ocupação do calendário continua a ser a verdadeira.
 
-O modo liga-se no painel (o botão «Pagamentos online», que grava o `site.json` pela App do GitHub e só liga com
-a saúde do Worker boa). Não depende da `preVisualizacao`: pode haver pagamentos a sério num site ainda noindex
+O modo liga-se no painel (o interruptor «Pagamentos no site», que grava o `site.json` pela App do GitHub: liga só com
+a saúde do Worker boa; põe em pausa sempre; leva 2 a 3 minutos a chegar ao site). Não depende da `preVisualizacao`: pode haver pagamentos a sério num site ainda noindex
 (é assim que se faz o primeiro pagamento de prova).
 
 ## 2. Os ids
