@@ -144,6 +144,14 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
   .modos--compacto { flex: 1; grid-template-columns: 1fr 1fr; }
 }
 .loja__contagem { font-size: 14px; color: var(--tinta-2); margin-bottom: 14px; }
+/* os Personalizados: os temas numa fila (que desliza no telemóvel) por cima das peças */
+.temas { margin-bottom: clamp(18px, 2.2vw, 26px); }
+.temas ul { list-style: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.temas ul::-webkit-scrollbar { display: none; }
+.temas li { flex: none; }
+@media (max-width: 699px) { .temas ul { margin-inline: calc(-1 * var(--margem)); padding-inline: var(--margem); } }
+/* poucas peças: cartões um pouco mais estreitos, para caberem numa fila no computador (no telemóvel, duas por fila) */
+@media (min-width: 700px) { .loja--personalizados .grelha-produtos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
 .grelha-produtos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 2.4vw, 32px) var(--vao); }
 @media (max-width: 1099px) { .grelha-produtos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 699px) { .grelha-produtos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; } }
@@ -191,6 +199,10 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .opcao legend strong { font-weight: 500; color: var(--tinta-2); }
 .opcao legend + * { clear: both; }
 .opcao__ajuda { margin-top: 8px; font-size: 14px; color: var(--tinta-2); }
+/* o nome e os campos a mais de uma peça personalizada (o ano), lado a lado */
+.opcao-campos { display: grid; gap: 12px; }
+.opcao-campos .campo-grupo { gap: 8px; }
+.opcao-campos--extras { grid-template-columns: minmax(0, 1fr) 7.5rem; align-items: end; }
 .data-festa { display: grid; gap: 8px; }
 .disponibilidade { font-size: 15px; font-weight: 600; }
 .disponibilidade:empty { display: none; }

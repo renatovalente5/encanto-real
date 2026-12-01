@@ -26,16 +26,22 @@ function iniciar() {
   const imagem = ficha.querySelector('.galeria__imagem');
   const contentor3d = ficha.querySelector('[data-visor]');
   let visor = null;
-  let vistaAtual = 'principal';
+  // a vista que a galeria abre: a do estúdio, ou (nos Personalizados) a fotografia verdadeira
+  const primeira = ficha.querySelector('.galeria__miniaturas [aria-pressed="true"]');
+  let vistaAtual = primeira?.dataset.vista === 'foto' ? `foto:${primeira.dataset.foto}` : 'principal';
 
+  // os campos a mais de uma peça personalizada (o ano do enfeite): { ano: '2026' }
+  const extrasDe = () => Object.fromEntries([...form.querySelectorAll('[data-extra]')].map((i) => [i.dataset.extra, i.value.trim()]));
   const estado = () => {
     const fd = new FormData(form);
+    const extras = extrasDe();
     return {
       modo: fd.get('modo') || (prod.aluguer ? 'aluguer' : 'compra'),
       cor: fd.get('cor') || prod.cor,
       tamanho: fd.get('tamanho') || prod.tamanhos?.[0]?.id || null,
       digito: fd.has('digito') ? Number(fd.get('digito')) : null,
       texto: (fd.get('texto') || '').trim() || null,
+      extras: Object.keys(extras).length ? extras : null,
       qtd: Math.max(1, Number(fd.get('qtd')) || 1),
     };
   };
@@ -182,7 +188,7 @@ function iniciar() {
     const botao = form.querySelector('[data-botao-juntar]');
     escreverTexto(botao, e.modo === 'aluguer'
       ? (f ? (podeReservar ? `Reservar para ${dataCurta(f)} · ${euros(total)}` : 'Esgotado nesse dia') : 'Escolher a data e reservar')
-      : `Juntar ao carrinho · ${euros(total)}`);
+      : `${form.dataset.rotuloCompra || 'Juntar ao carrinho'} · ${euros(total)}`);
     botao.disabled = e.modo === 'aluguer' && f && !podeReservar;
     const bp = document.querySelector('[data-barra-preco]');
     if (bp) escreverTexto(bp, `${euros(unit)}${e.modo === 'aluguer' ? ' por evento' : ''}`);
@@ -190,14 +196,15 @@ function iniciar() {
 
   form.addEventListener('change', (e) => {
     const n = e.target.name;
-    if (n === 'cor' && tresD && vistaAtual === 'principal') mostrarImagem('principal', e.target.value);
+    // a fotografia verdadeira só mostra uma cor: ao escolher outra, passa à do estúdio nessa cor
+    if (n === 'cor' && tresD && (vistaAtual === 'principal' || vistaAtual.startsWith('foto:'))) mostrarImagem('principal', e.target.value);
     // o número escolhido só se vê em 3D (as fotografias são do «1»)
     if (n === 'digito' && tresD && vistaAtual !== '3d') abrir3d();
     else if (['cor', 'tamanho', 'digito'].includes(n) && vistaAtual === '3d') atualizar3d(n !== 'cor');
     atualizar();
   });
   form.addEventListener('input', (e) => {
-    if (e.target.name === 'texto') {
+    if (e.target.name === 'texto' || e.target.dataset.extra) {
       atualizar();
       if (!tresD) { /* sem 3D: o nome só se vê na encomenda */ } else if (vistaAtual !== '3d') abrir3d(); else atualizar3d(true);
     }
@@ -227,12 +234,22 @@ function iniciar() {
       if (ocupacaoConhecida() && disponiveisAgora(prod, nova) <= 0) return;
     }
     if (prod.personalizavel && !est.texto) {
-      erro.textContent = prod.venda?.porLetra ? 'Escreva o nome que quer em MDF.' : 'Escreva o nome que quer na peça.';
+      const rotulo = form.querySelector('[data-texto]').dataset.rotulo || 'o nome';
+      erro.textContent = prod.venda?.porLetra ? 'Escreva o nome que quer em MDF.' : `Escreva ${rotulo} que quer na peça.`;
       erro.hidden = false;
       form.querySelector('[data-texto]').focus();
       return;
     }
-    juntar({ id: prod.id, modo: est.modo, cor: est.cor, tamanho: prod.tamanhos ? est.tamanho : null, digito: prod.digitos ? est.digito : null, texto: prod.personalizavel ? est.texto : null, qtd: est.qtd });
+    // os campos a mais (o ano): todos escritos, e os de algarismos só com algarismos
+    for (const campo of form.querySelectorAll('[data-extra]')) {
+      const v = campo.value.trim();
+      if (v && !('numerico' in campo.dataset && !/^\d+$/.test(v))) continue;
+      erro.textContent = v ? `Escreva ${campo.dataset.rotulo} só com algarismos.` : `Escreva ${campo.dataset.rotulo} que quer na peça.`;
+      erro.hidden = false;
+      campo.focus();
+      return;
+    }
+    juntar({ id: prod.id, modo: est.modo, cor: est.cor, tamanho: prod.tamanhos ? est.tamanho : null, digito: prod.digitos ? est.digito : null, texto: prod.personalizavel ? est.texto : null, ...(est.extras ? { extras: est.extras } : {}), qtd: est.qtd });
     window.abrirGaveta?.('carrinho');
   });
 
@@ -268,7 +285,9 @@ function iniciar() {
   guardar('vistos', [prod.id, ...anteriores].slice(0, 12));
   if (anteriores.length) {
     catalogo().then((cat) => {
-      const vistos = anteriores.filter((x) => cat.porId[x]);
+      // nos Personalizados, só os personalizados (nada de alugueres nessa linha)
+      const soPersonalizados = ficha.dataset.linha === 'personalizados';
+      const vistos = anteriores.filter((x) => cat.porId[x] && (!soPersonalizados || cat.porId[x].categoria === 'personalizados'));
       if (!vistos.length) return;
       const sec = ficha.querySelector('[data-vistos]');
       const lista = sec.querySelector('[data-vistos-lista]');

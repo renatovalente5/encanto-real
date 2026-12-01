@@ -50,5 +50,9 @@
   "vistas": {
     "escala": false
   },
-  "fundo": "rosa"
+  "fundo": "rosa",
+  "temas": [
+    "bebe"
+  ],
+  "ordem": 4
 }

@@ -5,7 +5,8 @@ import { escolherData } from './calendario.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const chaveDe = (it) => [it.id, it.modo, it.cor, it.tamanho || '', it.digito ?? '', it.texto || ''].join('|');
+// (os campos a mais de uma peça personalizada, como o ano, contam: dois anos diferentes são duas linhas)
+export const chaveDe = (it) => [it.id, it.modo, it.cor, it.tamanho || '', it.digito ?? '', it.texto || '', ...Object.values(it.extras || {})].join('|');
 
 export function itens() { return guardado('carrinho', []); }
 export function festa() { return guardado('festa', null); }
@@ -67,6 +68,7 @@ function descricaoOpcoes(p, it, cat) {
   if (it.tamanho && p.tamanhos) partes.push(p.tamanhos.find((t) => t.id === it.tamanho)?.nome);
   if (it.digito != null && p.digitos) partes.push(`Número ${it.digito}`);
   if (it.texto) partes.push(`«${it.texto}»`);
+  for (const v of Object.values(it.extras || {})) partes.push(v);
   return partes.filter(Boolean).join(' · ');
 }
 

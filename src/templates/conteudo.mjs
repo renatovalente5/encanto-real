@@ -141,6 +141,7 @@ function paginaEntregas(ctx) {
     <li>${icone('festa')}<span><strong>Montagem:</strong> mais ${euros(entregas.montagem)} por encomenda. Deixamos tudo montado e voltamos para desmontar.</span></li>
     <li>${icone('relogio')}<span><strong>Hora:</strong> escolhe manhã (9h–13h) ou tarde (14h–19h). Ligamos 30 minutos antes.</span></li>
     <li>${icone('pacote')}<span><strong>Peças compradas:</strong> envio por transportadora para todo o país, ${euros(entregas.envioCompra.preco)} (grátis a partir de ${euros(entregas.envioCompra.gratisAcima)}), ou levantamento em ${site.localidade}.</span></li>
+    ${entregas.envioCorreio ? h`<li>${icone('presente')}<span><strong>Personalizados:</strong> envio por correio para todo o país, ${euros(entregas.envioCorreio.preco)}, ou levantamento em ${site.localidade}.</span></li>` : ''}
     <li>${icone('pin')}<span><strong>Fora destas zonas:</strong> fale connosco e fazemos um orçamento.</span></li>
   </ul>
   <p class="nota-pre">${icone('info')}Zonas e preços de exemplo, a confirmar pela Encanto Real.</p>`;

@@ -2,6 +2,7 @@
 import { h, raw, attrs, json, esc } from '../lib/html.mjs';
 import { sprite, icone } from './icones.mjs';
 import { euros, precoDesde, podeAlugar, podeComprar } from '../scripts/regras.js';
+import { PERSONALIZADOS, categoriasDasFestas, fotoAFrente } from '../scripts/linhas.js';
 import { ACABAMENTOS } from '../3d/acabamentos.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,9 +29,11 @@ export function imgFoto(ctx, foto, { sizes, prioridade = false, alt, classe } = 
   })}>`;
 }
 
-// a imagem de uma peça: a do estúdio 3D (na cor pedida) ou, numa peça sem 3D, a primeira fotografia
+// a imagem de uma peça: a do estúdio 3D (na cor pedida) ou, numa peça sem 3D, a primeira fotografia. Nos Personalizados
+// a fotografia verdadeira vem à frente, a não ser que se peça outra cor (a fotografia só mostra uma)
 export function imgProduto(ctx, prod, { vista = 'principal', cor = prod.cor, sizes = '(min-width: 1000px) 25vw, 50vw', prioridade = false, alt, classe } = {}) {
-  if (prod._tresD === false && prod._fotos?.length) return imgFoto(ctx, prod._fotos[0], { sizes, prioridade, alt: alt ?? prod.nome, classe });
+  const foto = prod._fotos?.length && (prod._tresD === false || (fotoAFrente(prod, true) && vista === 'principal' && cor === prod.cor));
+  if (foto) return imgFoto(ctx, prod._fotos[0], { sizes, prioridade, alt: alt ?? prod.nome, classe });
   const ws = [480, 800, 1200];
   const nomeCor = prod.combinacoes ? prod.combinacoes.find((c) => c.id === cor)?.nome : ACABAMENTOS[cor]?.nome;
   const texto = alt ?? (prod.categoria === 'cenarios' ? `${prod.nome}: ${prod.resumo}` : `${prod.nome}${nomeCor ? ', ' + nomeCor.toLowerCase() : ''}`);
@@ -68,14 +71,16 @@ export const fundoDe = (prod) => FUNDOS[prod.fundo] || FUNDOS.areia;
 // feito pelo scripts/partilha.py; enquanto não existir, a fotografia WebP 1200×1500 (o testar.mjs avisa).
 export function ogDaFotografia(ctx, { produto, cor, fundo, cena, alt }) {
   const p = produto && ctx.dados.porId[produto];
-  if (p && p._tresD === false && p._fotos?.length) return { imagem: `${ctx.siteUrl}${ctx.base}/assets/fotos/${p._fotos[0].ficheiros.partilha}`, largura: 1200, altura: 630, alt };
+  if (p && (p._tresD === false || fotoAFrente(p, true)) && p._fotos?.length) return { imagem: `${ctx.siteUrl}${ctx.base}/assets/fotos/${p._fotos[0].ficheiros.partilha}`, largura: 1200, altura: 630, alt };
   const jpg = partilhaFicheiro({ produto, cor, fundo, cena });
   if (existsSync(join(ctx.raiz, jpg))) return { imagem: `${ctx.siteUrl}${ctx.base}${jpg}`, largura: 1200, altura: 630, alt };
   if (cena) return { imagem: `${ctx.siteUrl}${ctx.base}/media/cenas/${cena}-largo-1600.webp`, largura: 1600, altura: 900, alt };
   return { imagem: `${ctx.siteUrl}${ctx.base}/media/produtos/${produto}/principal-${cor}-1200.webp`, largura: 1200, altura: 1500, alt };
 }
 
-export function linhaInfo(prod) {
+// `linha`: a linha em que o cartão aparece. Nos Personalizados só se compra: diz-se em quanto tempo fica feito.
+export function linhaInfo(prod, { linha } = {}) {
+  if (linha === PERSONALIZADOS && prod.venda) return `Feito em ${prod.venda.prazo} dias úteis`;
   if (prod.categoria === 'cenarios') return `${prod.componentes?.length || 0} peças a condizer`;
   const partes = [];
   if (podeAlugar(prod) && podeComprar(prod)) partes.push(`Compra ${euros(precoDesde(prod, 'compra'))}`);
@@ -86,13 +91,15 @@ export function linhaInfo(prod) {
   return partes.join(' · ');
 }
 
-export function cartao(ctx, prod, { prioridade = false, sizes, titulo = 'h3' } = {}) {
-  const alugar = podeAlugar(prod);
+export function cartao(ctx, prod, { prioridade = false, sizes, titulo = 'h3', linha } = {}) {
+  const pers = linha === PERSONALIZADOS;
+  const alugar = !pers && podeAlugar(prod);
   const preco = alugar ? precoDesde(prod, 'aluguer') : precoDesde(prod, 'compra');
   const desde = (prod.tamanhos?.length > 1) ? 'desde ' : '';
   const url = u(ctx, `/loja/${prod.id}/`);
-  const selo = prod.selo;
-  return h`<article class="cartao" data-produto="${prod.id}" data-categoria="${prod.categoria}" data-ocasioes="${(prod.ocasioes || []).join(' ')}" data-aluguer="${alugar ? precoDesde(prod, 'aluguer') : ''}" data-compra="${podeComprar(prod) ? precoDesde(prod, 'compra') : ''}">
+  // nos Personalizados, o selo «Personalizado» repetia a linha
+  const selo = pers && /personaliz/i.test(prod.selo || '') ? null : prod.selo;
+  return h`<article class="cartao" data-produto="${prod.id}" data-categoria="${prod.categoria}" data-ocasioes="${(prod.ocasioes || []).join(' ')}"${attrs({ 'data-temas': pers ? (prod.temas || []).join(' ') : null })} data-aluguer="${alugar ? precoDesde(prod, 'aluguer') : ''}" data-compra="${podeComprar(prod) ? precoDesde(prod, 'compra') : ''}">
   <div class="cartao__imagem" style="--fundo:${raw(fundoDe(prod))}">
     ${imgProduto(ctx, prod, { prioridade, sizes })}
     ${selo ? h`<span class="cartao__selo">${selo}</span>` : ''}
@@ -101,19 +108,22 @@ export function cartao(ctx, prod, { prioridade = false, sizes, titulo = 'h3' } =
     <span class="cartao__aviso" data-disponibilidade hidden></span>
   </div>
   ${raw(`<${titulo} class="cartao__nome">`)}<a href="${url}">${prod.nome}</a>${raw(`</${titulo}>`)}
-  <p class="cartao__info">${linhaInfo(prod)}</p>
+  <p class="cartao__info">${linhaInfo(prod, { linha })}</p>
 </article>`;
 }
 
 // ------------------------------------------------------------------------------------------- cabeçalho
-const NAV = [
-  { href: '/loja/', nome: 'Loja', id: 'loja' },
-  { href: '/loja/cenarios/', nome: 'Cenários', id: 'cenarios' },
-  { href: '/monta/', nome: 'Monta o teu', id: 'monta' },
-  { href: '/inspiracao/', nome: 'Inspiração', id: 'inspiracao' },
+// As duas linhas da loja (src/scripts/linhas.js) são as duas «portas» do cabeçalho e as duas primeiras entradas do
+// menu. Dentro de uma linha (uma categoria, uma peça, o «Monta o teu») a porta dela fica acesa; no início, no carrinho
+// e nas páginas de ajuda, nenhuma.
+export const LINHAS = [
+  { id: 'festas', href: '/loja/', nome: 'Festas', icone: 'balao', frase: 'Alugar ou comprar para a festa' },
+  { id: PERSONALIZADOS, href: '/personalizados/', nome: 'Personalizados', icone: 'presente', frase: 'Presentes feitos à medida' },
 ];
+const linhaDaPagina = (atual) => (atual === PERSONALIZADOS ? PERSONALIZADOS : ['loja', 'cenarios', 'monta', 'inspiracao'].includes(atual) ? 'festas' : null);
+const atualDaLinha = (l, { atual, caminho }) => (linhaDaPagina(atual) !== l.id ? null : caminho === l.href ? 'page' : 'true');
 
-export function cabecalho(ctx, { atual } = {}) {
+export function cabecalho(ctx, { atual, caminho } = {}) {
   return h`<header class="topo" data-topo>
   <div class="topo__barra contentor">
     <button class="topo__botao topo__menu" type="button" data-abrir="menu" aria-label="Abrir o menu" aria-haspopup="dialog">${icone('menu')}</button>
@@ -123,13 +133,13 @@ export function cabecalho(ctx, { atual } = {}) {
         <img src="${u(ctx, '/media/marca/logotipo-horizontal-champanhe.svg')}" width="597" height="109" alt="Encanto Real">
       </picture>
     </a>
-    <nav class="topo__nav" aria-label="Principal">
-      ${NAV.map((n) => h`<a href="${u(ctx, n.href)}"${attrs({ 'aria-current': atual === n.id ? 'page' : null })}>${n.nome}</a>`)}
+    <nav class="topo__linhas" aria-label="Principal">
+      ${LINHAS.map((l) => h`<a class="topo__linha" href="${u(ctx, l.href)}"${attrs({ 'aria-current': atualDaLinha(l, { atual, caminho }) })}>${icone(l.icone)}<span>${l.nome}</span></a>`)}
     </nav>
     <form class="topo__procura" role="search" action="${u(ctx, '/loja/')}" data-procura>
       <label class="so-leitor" for="procura-topo">Procurar na loja</label>
       ${icone('procurar')}
-      <input id="procura-topo" type="search" name="q" placeholder="Procurar arcos, cilindros, números…" autocomplete="off" enterkeyhint="search" spellcheck="false">
+      <input id="procura-topo" type="search" name="q" placeholder="Procurar peças e presentes…" autocomplete="off" enterkeyhint="search" spellcheck="false">
       <div class="procura__resultados" data-resultados hidden></div>
     </form>
     <div class="topo__accoes">
@@ -152,20 +162,28 @@ export function rodape(ctx) {
     site.facebook && { nome: 'Facebook', href: site.facebook, icone: 'facebook' },
     site.whatsapp && { nome: 'WhatsApp', href: `https://wa.me/${site.whatsapp}`, icone: 'whatsapp' },
   ].filter(Boolean);
+  const pers = categorias.find((c) => c.id === PERSONALIZADOS);
   return h`<footer class="rodape">
   <div class="rodape__corpo contentor">
     <div class="rodape__marca">
       <img src="${u(ctx, '/media/marca/logotipo-champanhe.svg')}" width="261" height="176" alt="Encanto Real — Decoração de Festas" loading="lazy">
-      <p>Peças de festa feitas por nós, para alugar no dia da festa ou comprar para ficar.</p>
+      <p>Peças de festa para alugar ou comprar, e presentes feitos à medida.</p>
       ${redes.length ? h`<ul class="rodape__redes">${redes.map((r) => h`<li><a href="${r.href}" rel="noopener" aria-label="${r.nome}">${icone(r.icone)}</a></li>`)}</ul>` : ''}
     </div>
-    <nav class="rodape__coluna" aria-labelledby="rod-loja">
-      <h2 id="rod-loja">A loja</h2>
+    <nav class="rodape__coluna" aria-labelledby="rod-festas">
+      <h2 id="rod-festas">Festas</h2>
       <ul>
-        ${categorias.map((c) => h`<li><a href="${u(ctx, `/loja/${c.id}/`)}">${c.nome}</a></li>`)}
+        ${categoriasDasFestas(categorias).map((c) => h`<li><a href="${u(ctx, `/loja/${c.id}/`)}">${c.nome}</a></li>`)}
         <li><a href="${u(ctx, '/monta/')}">Monta o teu cenário</a></li>
+        <li><a href="${u(ctx, '/inspiracao/')}">Inspiração</a></li>
       </ul>
     </nav>
+    ${pers ? h`<nav class="rodape__coluna" aria-labelledby="rod-personalizados">
+      <h2 id="rod-personalizados">${pers.nome}</h2>
+      <ul>
+        ${(pers.temas || []).map((t) => h`<li><a href="${u(ctx, `/personalizados/#tema=${t.id}`)}">${t.nome}</a></li>`)}
+      </ul>
+    </nav>` : ''}
     <nav class="rodape__coluna" aria-labelledby="rod-ajuda">
       <h2 id="rod-ajuda">Ajuda</h2>
       <ul>
@@ -181,6 +199,7 @@ export function rodape(ctx) {
       <ul>
         <li>${icone('calendario', 'icone icone--circulo')}<span>Aluguer para o dia da festa</span></li>
         <li>${icone('camiao', 'icone icone--circulo')}<span>Entrega e montagem no Norte</span></li>
+        <li>${icone('pacote', 'icone icone--circulo')}<span>Envio para todo o país</span></li>
         <li>${icone('casa', 'icone icone--circulo')}<span>Levantamento em ${site.localidade}</span></li>
         <li>${icone('escudo', 'icone icone--circulo')}<span>MB WAY, cartão e Multibanco</span></li>
       </ul>
@@ -199,14 +218,21 @@ export function rodape(ctx) {
 }
 
 // ------------------------------------------------------------------------------------------- gavetas
-export function gavetas(ctx) {
+export function gavetas(ctx, { atual, caminho } = {}) {
   const { categorias } = ctx.dados;
   return h`<dialog class="gaveta gaveta--menu" data-gaveta="menu" aria-label="Menu">
   <div class="gaveta__topo"><img src="${u(ctx, '/media/marca/logotipo-horizontal-champanhe.svg')}" width="597" height="109" alt="Encanto Real" class="gaveta__marca"><button class="topo__botao" type="button" data-fechar aria-label="Fechar o menu">${icone('fechar')}</button></div>
   <nav class="gaveta__corpo menu-movel" aria-label="Menu">
-    <ul class="menu-movel__principal">
-      <li><a href="${u(ctx, '/loja/')}">Toda a loja</a></li>
-      ${categorias.map((c) => h`<li><a href="${u(ctx, `/loja/${c.id}/`)}">${c.nome}</a></li>`)}
+    <ul class="menu-linhas">
+      ${LINHAS.map((l) => h`<li><a class="menu-linha" href="${u(ctx, l.href)}"${attrs({ 'aria-current': atualDaLinha(l, { atual, caminho }) })}>
+        <span class="menu-linha__icone">${icone(l.icone)}</span>
+        <span class="menu-linha__texto"><strong>${l.nome}</strong><small>${l.frase}</small></span>
+        ${icone('chevron', 'icone menu-linha__seta')}
+      </a></li>`)}
+    </ul>
+    <p class="menu-movel__titulo" id="menu-festas">Festas</p>
+    <ul class="menu-movel__principal" aria-labelledby="menu-festas">
+      ${categoriasDasFestas(categorias).map((c) => h`<li><a href="${u(ctx, `/loja/${c.id}/`)}">${c.nome}</a></li>`)}
       <li><a href="${u(ctx, '/monta/')}">Monta o teu cenário</a></li>
       <li><a href="${u(ctx, '/inspiracao/')}">Inspiração</a></li>
     </ul>
@@ -282,12 +308,12 @@ ${scripts.map((s) => `<script type="module" src="${u(ctx, `/assets/js/${s}?v=${c
 <body class="${esc(classe)}" data-api="${esc(ctx.api || '')}" data-pagamentos="${esc(ctx.pagamentos?.modo || 'desligados')}">
 <a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
 ${sprite()}
-${cabecalho(ctx, { atual })}
+${cabecalho(ctx, { atual, caminho })}
 <main id="conteudo" tabindex="-1">
 ${corpo}
 </main>
 ${rodape(ctx)}
-${gavetas(ctx)}
+${gavetas(ctx, { atual, caminho })}
 </body>
 </html>
 `;

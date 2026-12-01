@@ -26,10 +26,28 @@
   {
     "id": "personalizados",
     "nome": "Personalizados",
-    "frase": "O nome gravado em MDF: o primeiro ano, o primeiro Natal e os meses do bebé.",
+    "frase": "Presentes feitos à medida, com o nome, o ano ou a frase que escolher.",
     "capa": "quadro-primeiro-ano",
     "capaCor": "branco",
-    "fundo": "lilas"
+    "fundo": "lilas",
+    "temas": [
+      {
+        "id": "bebe",
+        "nome": "Bebé"
+      },
+      {
+        "id": "natal",
+        "nome": "Natal"
+      },
+      {
+        "id": "casa",
+        "nome": "Casa e família"
+      },
+      {
+        "id": "nomes",
+        "nome": "Nomes"
+      }
+    ]
   },
   {
     "id": "cenarios",

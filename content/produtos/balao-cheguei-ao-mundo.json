@@ -58,5 +58,9 @@
     },
     "escala": false
   },
-  "fundo": "salvia"
+  "fundo": "salvia",
+  "temas": [
+    "bebe"
+  ],
+  "ordem": 3
 }

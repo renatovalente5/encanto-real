@@ -1,18 +1,22 @@
-// A loja (todas as peças e cada categoria) e a ficha de cada peça.
+// A loja das Festas (todas as peças de festa e cada categoria), a dos Personalizados (/personalizados/) e a ficha de
+// cada peça. As duas linhas estão em src/scripts/linhas.js.
 import { h, raw, attrs, json } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
 import { u, cartao, imgProduto, srcProduto, srcFoto, fundoDe, pagina, linhaInfo, ogDaFotografia } from './base.mjs';
 import { grafo, ldMigalhas, ldPeca, tituloDaCategoria, descricaoDaCategoria, tituloDaPeca, descricaoDaPeca } from '../lib/seo.mjs';
 import { euros, precoDesde, precoUnitario, podeAlugar, podeComprar } from '../scripts/regras.js';
+import { PERSONALIZADOS, eDosPersonalizados, nosPersonalizados, nasFestas, categoriasDasFestas, fotoAFrente } from '../scripts/linhas.js';
+import { ordemDe } from '../lib/regras.mjs';
 import { ACABAMENTOS } from '../3d/acabamentos.js';
 import { opcoesDeCor } from '../lib/dados.mjs';
 import { entradaCatalogo } from '../lib/catalogo.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-// ------------------------------------------------------------------------------------------- a loja
+// ------------------------------------------------------------------------------------------- a loja das festas
 function barraDaLoja(ctx, { categoria }) {
-  const { categorias, ocasioes } = ctx.dados;
+  const { ocasioes } = ctx.dados;
+  const categorias = categoriasDasFestas(ctx.dados.categorias);
   const cores = ['branco', 'marfim', 'rosa', 'lilas', 'azul', 'salvia', 'verde', 'dourado', 'madeira'];
   return h`<div class="loja__barra" data-loja-barra>
   <nav class="separadores" aria-label="Categorias" data-separadores>
@@ -63,8 +67,8 @@ function barraDaLoja(ctx, { categoria }) {
 
 function paginaLoja(ctx, categoria = null) {
   const { produtos } = ctx.dados;
-  const lista = categoria ? produtos.filter((p) => p.categoria === categoria.id) : produtos;
-  const titulo = categoria ? categoria.nome : 'Loja';
+  const lista = categoria ? produtos.filter((p) => p.categoria === categoria.id) : produtos.filter(nasFestas);
+  const titulo = categoria ? categoria.nome : 'Festas';
   const frase = categoria ? categoria.frase : 'Escolha a data da festa e veja o que está livre. Tudo se aluga para o dia ou se compra para ficar.';
   const corpo = h`<div class="loja contentor" data-loja data-categoria="${categoria?.id || ''}">
   <header class="pagina__cabeca">
@@ -105,12 +109,51 @@ function paginaLoja(ctx, categoria = null) {
     scripts: ['loja.js'],
     // a categoria partilha a fotografia da capa dela (a mesma do cartão da categoria no início)
     og: capa ? ogDaFotografia(ctx, { produto: capa.id, cor: categoria.capaCor || capa.cor, fundo: categoria.fundo, alt: categoria.nome }) : undefined,
-    esquema: grafo(ldMigalhas(site, [['Início', '/'], ['Loja', '/loja/'], ...(categoria ? [[categoria.nome, `/loja/${categoria.id}/`]] : [])])),
+    esquema: grafo(ldMigalhas(site, [['Início', '/'], ['Festas', '/loja/'], ...(categoria ? [[categoria.nome, `/loja/${categoria.id}/`]] : [])])),
+  });
+}
+
+// ------------------------------------------------------------------------------------------- os personalizados
+// A segunda linha da loja: um título, uma frase, os temas e as peças. Os temas trocam as peças no sítio (a página não
+// volta ao topo; o tema vai no fragmento, #tema=natal, para o rodapé e as partilhas abrirem já nele).
+export const pecasPersonalizadas = (produtos) => produtos.filter(nosPersonalizados).sort((a, b) => Number(!eDosPersonalizados(a)) - Number(!eDosPersonalizados(b)) || ordemDe(a) - ordemDe(b) || a.nome.localeCompare(b.nome, 'pt'));
+
+function paginaPersonalizados(ctx) {
+  const { produtos, categorias, site } = ctx.dados;
+  const cat = categorias.find((c) => c.id === PERSONALIZADOS);
+  const lista = pecasPersonalizadas(produtos);
+  const temas = (cat.temas || []).filter((t) => lista.some((p) => (p.temas || []).includes(t.id)));
+  const corpo = h`<div class="loja loja--personalizados contentor" data-personalizados>
+  <header class="pagina__cabeca">
+    <h1 class="pagina__titulo">${cat.nome}</h1>
+    <p class="pagina__frase">${cat.frase}</p>
+  </header>
+  ${temas.length > 1 ? h`<div class="temas" role="group" aria-label="Temas">
+    <ul>
+      <li><button type="button" class="pilula" data-tema="" aria-pressed="true">Tudo</button></li>
+      ${temas.map((t) => h`<li><button type="button" class="pilula" data-tema="${t.id}" aria-pressed="false">${t.nome}</button></li>`)}
+    </ul>
+  </div>` : ''}
+  <p class="so-leitor" aria-live="polite" data-contagem></p>
+  <div class="grelha-produtos" data-grelha>
+    ${lista.map((p, i) => cartao(ctx, p, { prioridade: i < 4, sizes: '(min-width: 1200px) 300px, (min-width: 700px) 30vw, 46vw', titulo: 'h2', linha: PERSONALIZADOS }))}
+  </div>
+</div>`;
+  return pagina(ctx, {
+    titulo: tituloDaCategoria(cat, lista),
+    descricao: descricaoDaCategoria(cat, lista),
+    caminho: '/personalizados/',
+    corpo,
+    atual: PERSONALIZADOS,
+    classe: 'pagina-loja pagina-personalizados',
+    scripts: ['personalizados.js'],
+    og: ogDaFotografia(ctx, { produto: cat.capa, cor: cat.capaCor || ctx.dados.porId[cat.capa]?.cor, fundo: cat.fundo, alt: cat.nome }),
+    esquema: grafo(ldMigalhas(site, [['Início', '/'], [cat.nome, '/personalizados/']])),
   });
 }
 
 // ------------------------------------------------------------------------------------------- a ficha
-function opcoesHtml(ctx, prod) {
+function opcoesHtml(ctx, prod, { pers = false } = {}) {
   const out = [];
   const cores = opcoesDeCor(prod, ACABAMENTOS);
   if (cores.length > 1) {
@@ -143,22 +186,62 @@ function opcoesHtml(ctx, prod) {
     </fieldset>`);
   }
   if (prod.personalizavel) {
+    // o campo principal (o nome, ou o rótulo da peça: «A frase») e os de cada peça («O ano» no enfeite): personalizavel.extras
+    const pe = prod.personalizavel;
+    const rotulo = pe.rotulo || 'O nome';
+    const extras = (Array.isArray(pe.extras) ? pe.extras : []).filter((x) => x && x.id && x.rotulo);
+    const nota = `até ${pe.maxLetras} letras${prod.venda.porLetra ? `; ${prod.venda.letrasIncluidas} incluídas, depois ${euros(prod.venda.porLetra)} cada` : ''}`;
+    // nos Personalizados, o «não tem devolução» fica nas linhas por baixo do botão (uma vez só)
+    const ajuda = pers ? (prod._tresD ? 'Veja-o em 3D antes de encomendar.' : '') : 'Veja-o em 3D antes de encomendar. Um nome feito à medida não tem devolução.';
     out.push(h`<div class="opcao">
-      <label class="opcao__rotulo" for="texto-nome">O nome <span class="opcao__nota">(até ${prod.personalizavel.maxLetras} letras${prod.venda.porLetra ? `; ${prod.venda.letrasIncluidas} incluídas, depois ${euros(prod.venda.porLetra)} cada` : ''})</span></label>
-      <input class="campo" id="texto-nome" name="texto" type="text" maxlength="${prod.personalizavel.maxLetras}" value="${prod.personalizavel.exemplo}" autocomplete="off" autocapitalize="words" spellcheck="false" data-texto required>
-      <p class="opcao__ajuda">Veja-o em 3D antes de encomendar. Um nome feito à medida não tem devolução.</p>
+      <div class="${extras.length ? 'opcao-campos opcao-campos--extras' : 'opcao-campos'}">
+        <div class="campo-grupo">
+          <label class="opcao__rotulo" for="texto-nome">${rotulo} <span class="opcao__nota">(${nota})</span></label>
+          <input class="campo" id="texto-nome" name="texto" type="text" maxlength="${pe.maxLetras}" value="${pe.exemplo}" autocomplete="off" autocapitalize="${/frase/i.test(rotulo) ? 'sentences' : 'words'}" spellcheck="false" data-texto data-rotulo="${rotulo.toLowerCase()}" required>
+        </div>
+        ${extras.map((x) => h`<div class="campo-grupo">
+          <label class="opcao__rotulo" for="extra-${x.id}">${x.rotulo}</label>
+          <input class="campo" id="extra-${x.id}" name="extra-${x.id}" type="text"${attrs({ inputmode: x.numerico ? 'numeric' : null })} maxlength="${x.maxLetras || 20}" value="${x.exemplo || ''}" autocomplete="off" spellcheck="false" data-extra="${x.id}" data-rotulo="${x.rotulo.toLowerCase()}"${attrs({ 'data-numerico': x.numerico ? '' : null })} required>
+        </div>`)}
+      </div>
+      ${ajuda ? h`<p class="opcao__ajuda">${ajuda}</p>` : ''}
     </div>`);
   }
   return out;
 }
 
-function compraHtml(ctx, prod) {
-  const alugar = podeAlugar(prod);
+// Nos Personalizados (pers) só se compra: sem data, sinal nem caução; o botão é «Comprar», o envio é o das peças
+// pequenas (por correio) e o «não tem devolução» fica numa linha.
+function compraHtml(ctx, prod, { pers = false } = {}) {
+  const alugar = !pers && podeAlugar(prod);
   const comprar = podeComprar(prod);
   const pa = alugar ? precoUnitario(prod, 'aluguer', { tamanho: prod.tamanhos?.[0]?.id }) : null;
   const pv = comprar ? precoUnitario(prod, 'compra', { tamanho: prod.tamanhos?.[0]?.id, texto: prod.personalizavel?.exemplo }) : null;
-  const { entregas } = ctx.dados;
+  const { entregas, site } = ctx.dados;
   const primeiraZona = Math.min(...entregas.zonas.map((z) => z.preco));
+  if (pers) {
+    const correio = entregas.envioCorreio || entregas.envioCompra;
+    return h`<form class="compra" data-compra data-rotulo-compra="Comprar" novalidate>
+  <input type="hidden" name="modo" value="compra">
+  <p class="compra__preco-unico"><strong data-preco="compra">${euros(pv)}</strong> <small data-nota-preco>${prod.personalizavel && prod.venda.porLetra ? `com ${prod.personalizavel.exemplo.length} letras` : ''}</small></p>
+  ${opcoesHtml(ctx, prod, { pers })}
+  <p class="prazo">${icone('relogio')}<span>Feito por nós em ${prod.venda.prazo} dias úteis.</span></p>
+  <div class="compra__fim">
+    <div class="quantidade" data-quantidade>
+      <button type="button" data-menos aria-label="Menos uma">${icone('menos')}</button>
+      <label class="so-leitor" for="qtd">Quantidade</label>
+      <input id="qtd" name="qtd" type="number" inputmode="numeric" min="1" max="20" value="1">
+      <button type="button" data-mais aria-label="Mais uma">${icone('mais')}</button>
+    </div>
+    <button class="botao botao--verde botao--largo" type="submit" data-botao-juntar>Comprar</button>
+  </div>
+  <p class="compra__erro" data-erro role="alert" hidden></p>
+  <ul class="ficha__linhas">
+    <li>${icone('pacote')}<span>${correio.nome || 'Envio por correio'} por ${euros(correio.preco)}, ou levantamento grátis em ${site.localidade}.</span></li>
+    <li>${icone('info')}<span>Feito à medida, por isso não tem devolução. Garantia de 3 anos.</span></li>
+  </ul>
+</form>`;
+  }
   return h`<form class="compra" data-compra novalidate>
   ${alugar && comprar ? h`<div class="modos" role="radiogroup" aria-label="Alugar ou comprar">
     <label class="modo"><input type="radio" name="modo" value="aluguer" checked><span class="modo__nome">Alugar</span><span class="modo__preco"><strong data-preco="aluguer">${euros(pa)}</strong> <small>por evento</small></span></label>
@@ -222,23 +305,33 @@ function regrasAluguerHtml(ctx) {
 function paginaProduto(ctx, prod) {
   const { categorias, porId, produtos, site } = ctx.dados;
   const cat = categorias.find((c) => c.id === prod.categoria);
-  const alugar = podeAlugar(prod);
+  // uma peça dos Personalizados: só «Comprar», as outras peças da linha por baixo, e nenhuma palavra do aluguer
+  const pers = eDosPersonalizados(prod);
+  const alugar = !pers && podeAlugar(prod);
   // as vistas da galeria; uma peça pode tirar uma («vistas»: { escala: false }) ou dar-lhe outro nome
-  // numa peça sem 3D, só as fotografias (que se juntam no painel); numa com 3D, as fotografias vêm depois das vistas
+  // numa peça sem 3D, só as fotografias (que se juntam no painel); numa com 3D, as fotografias vêm depois das vistas,
+  // menos nos Personalizados, em que a fotografia verdadeira vem à frente
   const vistas = prod._tresD ? ['principal', 'frente', 'lado', 'escala'].filter((v) => prod.vistas?.[v] !== false).map((v) => [v, prod.cor]) : [];
   const fotos = prod._fotos || [];
+  const fotoPrimeiro = fotoAFrente(prod, fotos.length);
   const miniaturas = vistas.length + fotos.length + (prod._tresD ? 1 : 0);
   const rotuloVista = (v) => prod.vistas?.[v]?.rotulo || { principal: 'Vista principal', frente: 'De frente', lado: 'De lado', escala: 'Ao lado de uma pessoa de 1,70 m' }[v];
-  const relacionados = (prod.categoria === 'cenarios'
-    ? produtos.filter((p) => p.categoria === 'cenarios' && p.id !== prod.id)
-    : [...produtos.filter((p) => p.categoria !== prod.categoria && p.categoria !== 'cenarios' && (p.ocasioes || []).some((o) => (prod.ocasioes || []).includes(o))), ...produtos.filter((p) => p.categoria === 'cenarios' && p.componentes?.some((c) => c.id === prod.id))]
+  const relacionados = (pers
+    ? pecasPersonalizadas(produtos).filter((p) => p.id !== prod.id)
+    : prod.categoria === 'cenarios'
+      ? produtos.filter((p) => p.categoria === 'cenarios' && p.id !== prod.id)
+      : [...produtos.filter((p) => nasFestas(p) && p.categoria !== prod.categoria && p.categoria !== 'cenarios' && (p.ocasioes || []).some((o) => (prod.ocasioes || []).includes(o))), ...produtos.filter((p) => p.categoria === 'cenarios' && p.componentes?.some((c) => c.id === prod.id))]
   ).slice(0, 8);
   const dadosFicha = entradaCatalogo(prod, { nomeCat: { [cat.id]: cat.nome } });
-  const corpo = h`<div class="ficha contentor" data-ficha data-id="${prod.id}">
+  const temas = pers ? (prod.temas || []).map((id) => cat.temas?.find((t) => t.id === id)?.nome).filter(Boolean) : [];
+  const selo = pers && /personaliz/i.test(prod.selo || '') ? null : prod.selo;
+  const miniVistas = vistas.map(([v, c], i) => h`<li><button type="button" data-vista="${v}" aria-pressed="${!fotoPrimeiro && i === 0 ? 'true' : 'false'}" aria-label="${rotuloVista(v)}"><img src="${srcProduto(ctx, prod.id, v, c, 480)}" alt="" loading="lazy" width="480" height="${v === 'escala' ? 384 : 600}"></button></li>`);
+  const miniFotos = fotos.map((f, i) => h`<li><button type="button" data-vista="foto" data-foto="${f.nome}" data-src="${srcFoto(ctx, f, 800)}" data-srcset="${[480, 800, 1200].map((w) => `${srcFoto(ctx, f, w)} ${w}w`).join(', ')}" data-foco="${f.foco}" data-alt="${f.alt}" aria-pressed="${(fotoPrimeiro || !vistas.length) && i === 0 ? 'true' : 'false'}" aria-label="Fotografia: ${f.alt}"><img class="img-foto" src="${srcFoto(ctx, f, 480)}" alt="" loading="lazy" width="480" height="600" style="object-position:${f.foco}"></button></li>`);
+  const corpo = h`<div class="ficha contentor" data-ficha data-id="${prod.id}" data-linha="${pers ? PERSONALIZADOS : 'festas'}">
   <nav class="migalhas" aria-label="Está aqui">
     <ol>
-      <li><a href="${u(ctx, '/loja/')}">Loja</a></li>
-      <li><a href="${u(ctx, `/loja/${cat.id}/`)}">${cat.nome}</a></li>
+      ${pers ? h`<li><a href="${u(ctx, '/personalizados/')}">${cat.nome}</a></li>` : h`<li><a href="${u(ctx, '/loja/')}">Festas</a></li>
+      <li><a href="${u(ctx, `/loja/${cat.id}/`)}">${cat.nome}</a></li>`}
       <li aria-current="page">${prod.nome}</li>
     </ol>
   </nav>
@@ -252,17 +345,16 @@ function paginaProduto(ctx, prod) {
           <p class="galeria__dica" data-dica-3d hidden>${icone('girar')} Arraste para rodar</p>` : ''}
         </div>
         ${miniaturas > 1 ? h`<ul class="galeria__miniaturas" aria-label="Fotografias">
-          ${vistas.map(([v, c], i) => h`<li><button type="button" data-vista="${v}" aria-pressed="${i === 0 ? 'true' : 'false'}" aria-label="${rotuloVista(v)}"><img src="${srcProduto(ctx, prod.id, v, c, 480)}" alt="" loading="lazy" width="480" height="${v === 'escala' ? 384 : 600}"></button></li>`)}
-          ${fotos.map((f, i) => h`<li><button type="button" data-vista="foto" data-foto="${f.nome}" data-src="${srcFoto(ctx, f, 800)}" data-srcset="${[480, 800, 1200].map((w) => `${srcFoto(ctx, f, w)} ${w}w`).join(', ')}" data-foco="${f.foco}" data-alt="${f.alt}" aria-pressed="${!vistas.length && i === 0 ? 'true' : 'false'}" aria-label="Fotografia: ${f.alt}"><img class="img-foto" src="${srcFoto(ctx, f, 480)}" alt="" loading="lazy" width="480" height="600" style="object-position:${f.foco}"></button></li>`)}
+          ${fotoPrimeiro ? [miniFotos, miniVistas] : [miniVistas, miniFotos]}
           ${prod._tresD ? h`<li><button type="button" data-vista="3d" aria-pressed="false" aria-label="Ver em 3D" class="miniatura-3d">${icone('cubo')}<span>3D</span></button></li>` : ''}
         </ul>` : ''}
       </div>
     </div>
     <div class="ficha__compra">
-      <p class="ficha__etiqueta">${cat.nome}${prod.selo ? h` · <span>${prod.selo}</span>` : ''}</p>
+      <p class="ficha__etiqueta">${temas.length ? temas.join(' · ') : cat.nome}${selo ? h` · <span>${selo}</span>` : ''}</p>
       <h1 class="ficha__titulo">${prod.nome}</h1>
       <p class="ficha__resumo">${prod.resumo}</p>
-      ${compraHtml(ctx, prod)}
+      ${compraHtml(ctx, prod, { pers })}
       <div class="ficha__accoes">
         <button type="button" class="ligacao-simples" data-favorito="${prod.id}" aria-pressed="false">${icone('coracao')}<span>Guardar</span></button>
         <button type="button" class="ligacao-simples" data-partilhar>${icone('partilhar')}<span>Partilhar</span></button>
@@ -295,8 +387,8 @@ function paginaProduto(ctx, prod) {
   </section>
 
   ${relacionados.length ? h`<section class="ficha__seccao" aria-labelledby="t-completa">
-    <div class="seccao__cabeca"><h2 class="seccao__titulo seccao__titulo--pequeno" id="t-completa">${prod.categoria === 'cenarios' ? 'Outros cenários' : 'Completa o cenário'}</h2></div>
-    <div class="fila fila--ficha" data-fila><div class="fila__lista">${relacionados.map((p) => cartao(ctx, p, { sizes: '(min-width: 1100px) 22vw, 44vw' }))}</div>
+    <div class="seccao__cabeca"><h2 class="seccao__titulo seccao__titulo--pequeno" id="t-completa">${pers ? 'Outros personalizados' : prod.categoria === 'cenarios' ? 'Outros cenários' : 'Completa o cenário'}</h2></div>
+    <div class="fila fila--ficha" data-fila><div class="fila__lista">${relacionados.map((p) => cartao(ctx, p, { sizes: '(min-width: 1100px) 22vw, 44vw', linha: pers ? PERSONALIZADOS : undefined }))}</div>
     <button class="fila__seta fila__seta--esq botao-redondo" type="button" data-fila-anterior aria-label="Anteriores" hidden>${icone('chevronEsq')}</button>
     <button class="fila__seta fila__seta--dir botao-redondo" type="button" data-fila-seguinte aria-label="Seguintes" hidden>${icone('chevron')}</button></div>
   </section>` : ''}
@@ -307,31 +399,34 @@ function paginaProduto(ctx, prod) {
 </div>
 <div class="barra-compra" data-barra-compra hidden>
   <div class="barra-compra__texto"><strong>${prod.nome}</strong><span data-barra-preco></span></div>
-  <button type="button" class="botao botao--verde" data-barra-botao>${alugar ? 'Reservar' : 'Juntar'}</button>
+  <button type="button" class="botao botao--verde" data-barra-botao>${alugar ? 'Reservar' : pers ? 'Comprar' : 'Juntar'}</button>
 </div>
 <script type="application/json" id="dados-ficha">${json(dadosFicha)}</script>`;
+  const imagensVistas = vistas.map(([v, c]) => `/media/produtos/${prod.id}/${v}-${c}-1200.webp`).filter((f) => existsSync(join(ctx.raiz, f)));
+  const imagensFotos = fotos.map((f) => `/assets/fotos/${f.ficheiros['1200']}`);
   return pagina(ctx, {
     titulo: tituloDaPeca(prod),
     descricao: descricaoDaPeca(prod),
     caminho: `/loja/${prod.id}/`,
     corpo,
-    atual: prod.categoria === 'cenarios' ? 'cenarios' : 'loja',
-    classe: 'pagina-ficha',
+    atual: pers ? PERSONALIZADOS : prod.categoria === 'cenarios' ? 'cenarios' : 'loja',
+    classe: `pagina-ficha${pers ? ' pagina-ficha--personalizado' : ''}`,
     scripts: ['produto.js'],
     og: { ...ogDaFotografia(ctx, { produto: prod.id, cor: prod.cor, fundo: prod.fundo, alt: prod.nome }), tipo: 'product' },
     esquema: grafo(
-      ldPeca(site, ctx.dados.entregas, prod, cat, [
-        ...vistas.map(([v, c]) => `/media/produtos/${prod.id}/${v}-${c}-1200.webp`).filter((f) => existsSync(join(ctx.raiz, f))),
-        ...fotos.map((f) => `/assets/fotos/${f.ficheiros['1200']}`),
-      ]),
-      ldMigalhas(site, [['Início', '/'], ['Loja', '/loja/'], [cat.nome, `/loja/${cat.id}/`], [prod.nome, `/loja/${prod.id}/`]]),
+      ldPeca(site, ctx.dados.entregas, prod, cat, fotoPrimeiro ? [...imagensFotos, ...imagensVistas] : [...imagensVistas, ...imagensFotos]),
+      ldMigalhas(site, pers
+        ? [['Início', '/'], [cat.nome, '/personalizados/'], [prod.nome, `/loja/${prod.id}/`]]
+        : [['Início', '/'], ['Festas', '/loja/'], [cat.nome, `/loja/${cat.id}/`], [prod.nome, `/loja/${prod.id}/`]]),
     ),
   });
 }
 
 export function gerarLoja(ctx) {
   const out = [['/loja/', paginaLoja(ctx)]];
-  for (const c of ctx.dados.categorias) out.push([`/loja/${c.id}/`, paginaLoja(ctx, c)]);
+  // a categoria dos Personalizados é a segunda linha da loja: tem a página dela, /personalizados/
+  for (const c of categoriasDasFestas(ctx.dados.categorias)) out.push([`/loja/${c.id}/`, paginaLoja(ctx, c)]);
+  if (ctx.dados.categorias.some((c) => c.id === PERSONALIZADOS)) out.push(['/personalizados/', paginaPersonalizados(ctx)]);
   for (const p of ctx.dados.produtos) out.push([`/loja/${p.id}/`, paginaProduto(ctx, p)]);
   return out;
 }

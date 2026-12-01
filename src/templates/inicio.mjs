@@ -4,6 +4,8 @@ import { h, raw, attrs } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
 import { u, cartao, imgProduto, imgCena, fundoDe, pagina } from './base.mjs';
 import { euros } from '../scripts/regras.js';
+import { PERSONALIZADOS, nasFestas, categoriasDasFestas } from '../scripts/linhas.js';
+import { pecasPersonalizadas } from './loja.mjs';
 
 const CONFIANCA = [
   ['calendario', 'Reserva pela data da festa'],
@@ -154,7 +156,7 @@ function capaPalco(ctx) {
 }
 
 // ------------------------------------------------------------------------------------------- secções comuns
-function fila(ctx, { id, titulo, frase, mais, produtos, classe = '' }) {
+function fila(ctx, { id, titulo, frase, mais, produtos, classe = '', linha }) {
   return h`<section class="seccao ${classe}" aria-labelledby="${id}">
   <div class="contentor seccao__cabeca">
     <div>
@@ -164,7 +166,7 @@ function fila(ctx, { id, titulo, frase, mais, produtos, classe = '' }) {
     ${mais ? h`<a class="ligacao-seta" href="${u(ctx, mais[1])}">${mais[0]} ${icone('seta')}</a>` : ''}
   </div>
   <div class="fila" data-fila>
-    <div class="fila__lista">${produtos.map((p) => cartao(ctx, p, { sizes: '(min-width: 1100px) 22vw, (min-width: 700px) 30vw, 44vw' }))}</div>
+    <div class="fila__lista">${produtos.map((p) => cartao(ctx, p, { sizes: '(min-width: 1100px) 22vw, (min-width: 700px) 30vw, 44vw', linha }))}</div>
     <button class="fila__seta fila__seta--esq botao-redondo" type="button" data-fila-anterior aria-label="Anteriores" hidden>${icone('chevronEsq')}</button>
     <button class="fila__seta fila__seta--dir botao-redondo" type="button" data-fila-seguinte aria-label="Seguintes" hidden>${icone('chevron')}</button>
   </div>
@@ -172,7 +174,8 @@ function fila(ctx, { id, titulo, frase, mais, produtos, classe = '' }) {
 }
 
 function categorias(ctx) {
-  const { categorias, porId } = ctx.dados;
+  const { porId } = ctx.dados;
+  const categorias = categoriasDasFestas(ctx.dados.categorias);
   return h`<section class="seccao" aria-labelledby="t-categorias">
   <div class="contentor seccao__cabeca"><h2 class="seccao__titulo" id="t-categorias">O que procura?</h2></div>
   <div class="fila fila--categorias" data-fila>
@@ -218,11 +221,15 @@ function ocasioes(ctx) {
 
 // `proposta`: as três propostas da capa ficam em /propostas/a|b|c/, fora do Google (repetem o início).
 export function paginaInicio(ctx, variante = 'a', { proposta = false } = {}) {
-  const { produtos } = ctx.dados;
-  const maisAlugados = produtos.filter((p) => p.destaque && p.categoria !== 'cenarios');
+  const { produtos, categorias: cats } = ctx.dados;
+  const maisAlugados = produtos.filter((p) => p.destaque && p.categoria !== 'cenarios' && nasFestas(p));
   const cenarios = produtos.filter((p) => p.categoria === 'cenarios');
   const capa = { a: capaMontra, b: capaVeludo, c: capaPalco }[variante](ctx);
+  // a segunda linha da loja logo a seguir à capa (que é a das festas): os presentes feitos à medida
+  const pers = cats.find((c) => c.id === PERSONALIZADOS);
+  const presentes = pers ? pecasPersonalizadas(produtos).slice(0, 8) : [];
   const corpo = h`${capa}
+${presentes.length ? fila(ctx, { id: 't-personalizados', titulo: pers.nome, frase: 'Presentes com o nome, o ano ou a frase que escolher.', mais: ['Ver todos', '/personalizados/'], produtos: presentes, linha: PERSONALIZADOS, classe: 'seccao--personalizados' }) : ''}
 ${fila(ctx, { id: 't-mais', titulo: 'Os mais pedidos', mais: ['Ver tudo', '/loja/'], produtos: maisAlugados })}
 ${categorias(ctx)}
 ${montaTeu(ctx)}

@@ -82,7 +82,8 @@ const conteudo = (pasta) => {
 const produtos = JSON.parse(readFileSync(join(SITE, 'assets/catalogo.json'), 'utf8')).produtos;
 const artigos = conteudo('inspiracao');
 const categorias = JSON.parse(readFileSync(join(RAIZ, 'content/categorias.json'), 'utf8'));
-const DESTINO = ['/', '/loja/', ...categorias.map((c) => `/loja/${c.id}/`), ...produtos.map((p) => `/loja/${p.id}/`), '/monta/', '/inspiracao/', ...artigos.map((a) => `/inspiracao/${a.id}/`), '/ajuda/como-alugar/', '/ajuda/perguntas/', '/sobre/', '/contactos/'];
+// (a categoria dos Personalizados é a segunda linha da loja: a página dela é /personalizados/)
+const DESTINO = ['/', '/loja/', ...categorias.map((c) => (c.id === 'personalizados' ? '/personalizados/' : `/loja/${c.id}/`)), ...produtos.map((p) => `/loja/${p.id}/`), '/monta/', '/inspiracao/', ...artigos.map((a) => `/inspiracao/${a.id}/`), '/ajuda/como-alugar/', '/ajuda/perguntas/', '/sobre/', '/contactos/'];
 for (const c of DESTINO) if (!noMapa.has(c)) falha(`página de destino fora do mapa: ${c}`);
 
 // ── cada página ─────────────────────────────────────────────────────────────

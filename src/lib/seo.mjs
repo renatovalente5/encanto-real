@@ -10,6 +10,7 @@
 // O scripts/testar.mjs confere tudo isto no _site construído.
 import { execFileSync } from 'node:child_process';
 import { euros, precoDesde, podeAlugar, podeComprar } from '../scripts/regras.js';
+import { eDosPersonalizados } from '../scripts/linhas.js';
 
 /* A chave do IndexNow (22 nov 2026): avisa o Bing e quem partilha a rede (Yandex, Seznam, Naver) das páginas que
    mudaram. É pública por desenho: o build escreve-a em /<chave>.txt, e é assim que se prova quem manda no domínio.
@@ -23,7 +24,7 @@ export const CATEGORIAS = {
   'arcos-e-paineis': 'Arcos e painéis para festas: aluguer e venda',
   'cilindros-e-mesas': 'Cilindros e mesas para festas: aluguer e venda',
   'figuras-e-letras': 'Figuras, letras e números em MDF para festas',
-  personalizados: 'Personalizados em MDF com o nome do bebé',
+  personalizados: 'Personalizados: presentes com nome, ano ou frase',
   cenarios: 'Cenários de festa completos: aluguer e venda',
 };
 
@@ -163,7 +164,8 @@ export function ldPeca(site, entregas, prod, cat, imagens) {
   const url = `${site.url}/loja/${prod.id}/`;
   const pv = precoDesde(prod, 'compra');
   if (pv == null) return null;
-  const envio = entregas?.envioCompra;
+  // os Personalizados são peças pequenas: vão por correio (entregas.envioCorreio); as outras, pela transportadora
+  const envio = (eDosPersonalizados(prod) && entregas?.envioCorreio) || entregas?.envioCompra;
   const portes = typeof envio?.preco === 'number' && pv != null ? (typeof envio.gratisAcima === 'number' && pv >= envio.gratisAcima ? 0 : envio.preco) : null;
   return {
     '@type': 'Product', '@id': `${url}#peca`, name: prod.nome, description: descricaoDaPeca(prod, Infinity), sku: prod.id,
@@ -214,6 +216,7 @@ export function fontesDaPagina(caminho, dados) {
   const artigo = caminho.match(/^\/inspiracao\/([^/]+)\/$/)?.[1];
   let proprias;
   if (caminho === '/') proprias = ['src/templates/inicio.mjs', 'content/produtos', 'content/ocasioes.json', 'media/cenas'];
+  else if (caminho === '/personalizados/') proprias = ['src/templates/loja.mjs', 'content/produtos', 'content/fotos.json'];
   else if (caminho === '/loja/' || (loja && dados.categorias.some((c) => c.id === loja))) proprias = ['src/templates/loja.mjs', 'content/produtos', 'content/ocasioes.json'];
   else if (loja) proprias = ['src/templates/loja.mjs', `content/produtos/${loja}.json`, `media/produtos/${loja}`];
   else if (caminho === '/monta/') proprias = ['src/templates/monta.mjs', 'content/produtos'];

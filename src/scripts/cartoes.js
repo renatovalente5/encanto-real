@@ -6,6 +6,8 @@ import { srcDaPeca, extraDaImagem } from './imagens.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function info(p) {
+  // os Personalizados só se compram: diz-se em quanto tempo ficam feitos (o mesmo que o gerador, linhaInfo)
+  if (p.categoria === 'personalizados' && p.venda) return `Feito em ${p.venda.prazo} dias úteis`;
   if (p.categoria === 'cenarios') return `${p.componentes?.length || 0} peças a condizer`;
   const partes = [];
   if (p.aluguer && p.venda) partes.push(`Compra ${euros(precoDesde(p, 'compra'))}`);

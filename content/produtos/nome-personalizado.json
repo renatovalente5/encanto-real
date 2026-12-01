@@ -51,5 +51,8 @@
     "a": 35,
     "p": 14
   },
-  "fundo": "salvia"
+  "fundo": "salvia",
+  "temas": [
+    "nomes"
+  ]
 }
