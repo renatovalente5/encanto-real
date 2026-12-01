@@ -4,6 +4,22 @@ import { icone } from './icones.mjs';
 import { u, pagina } from './base.mjs';
 import { euros } from '../scripts/regras.js';
 
+/* AS MARCAS DOS MÉTODOS DE PAGAMENTO (1 dez 2026, o Renato: «tens de meter os logos certos»): a obra-de-arte oficial de
+   cada dono, em media/pagamentos/ (o LEIA.md de lá diz de onde veio e as regras). Nunca se esticam: o CSS só lhes dá a
+   altura, e o object-fit guarda a proporção. Pela ordem da SIBS: o MB WAY primeiro, ao lado do Multibanco. */
+const MARCAS = {
+  mbway: [['mbway', 'MB WAY', 57, 28]],
+  mb: [['multibanco', 'Multibanco', 132, 28]],
+  cartao: [['visa', 'Visa', 57, 28], ['mastercard', 'Mastercard', 40, 28]],
+};
+const marcasDe = (ctx, qual) => h`<span class="metodo__logo">${MARCAS[qual].map(([f, nome, w, a]) => h`<img src="${u(ctx, `/media/pagamentos/${f}.svg`)}" alt="${nome}" width="${w}" height="${a}" decoding="async">`)}</span>`;
+/* Os três métodos, com os valores que cada página usa (o finalizar: mbway/multibanco/cartao; a /pagar/: os da
+   ifthenpay). `marcado`: o que vem escolhido. */
+function metodosHtml(ctx, { mbway, mb, cartao, marcado = null }) {
+  const um = (dados, valor, qual, texto) => h`<label class="metodo" data-metodo="${dados}"><input type="radio" name="metodo" value="${valor}"${marcado === valor ? h` checked` : ''}><span>${marcasDe(ctx, qual)}<span class="metodo__texto">${texto}</span></span></label>`;
+  return h`<div class="metodos" role="radiogroup" aria-label="Forma de pagamento">${um('MBWAY', mbway, 'mbway', 'Telemóvel')}${um('MB', mb, 'mb', 'Referência')}${um('CCARD', cartao, 'cartao', 'Cartão')}</div>`;
+}
+
 function paginaCarrinho(ctx) {
   const corpo = h`<div class="contentor carrinho-pagina">
   <header class="pagina__cabeca"><h1 class="pagina__titulo">Carrinho</h1></header>
@@ -83,11 +99,7 @@ function paginaFinalizar(ctx) {
           <label class="opcao-cartao opcao-cartao--simples"><input type="radio" name="pagamento" value="total" checked><span class="opcao-cartao__corpo"><span><strong>Pagar tudo agora</strong></span><em data-valor-total></em></span></label>
           <label class="opcao-cartao opcao-cartao--simples"><input type="radio" name="pagamento" value="sinal"><span class="opcao-cartao__corpo"><span><strong>Pagar ${entregas.aluguer.sinal} % agora</strong><small>O resto e a entrega no site, até ${entregas.aluguer.restoDiasAntes} dias antes da festa.</small></span><em data-valor-sinal></em></span></label>
         </div>
-        <div class="metodos" role="radiogroup" aria-label="Forma de pagamento">
-          <label class="metodo" data-metodo="MBWAY"><input type="radio" name="metodo" value="mbway" checked><span><b class="metodo__logo metodo__logo--mbway">MB WAY</b>Telemóvel</span></label>
-          <label class="metodo" data-metodo="CCARD"><input type="radio" name="metodo" value="cartao"><span><b class="metodo__logo">Visa · Mastercard</b>Cartão</span></label>
-          <label class="metodo" data-metodo="MB"><input type="radio" name="metodo" value="multibanco"><span><b class="metodo__logo metodo__logo--mb">Multibanco</b>Referência</span></label>
-        </div>
+        ${metodosHtml(ctx, { mbway: 'mbway', mb: 'multibanco', cartao: 'cartao', marcado: 'mbway' })}
         <p class="passo__nota" data-sem-metodos hidden>${icone('info')} O pagamento no site está em pausa. Tente daqui a pouco, ou fale connosco.</p>
         <p class="campo-erro" id="pagamento-erro" hidden></p>
         <div data-metodo-mbway>${campo({ id: 'telemovel-mbway', rotulo: 'Telemóvel do MB WAY', tipo: 'tel', auto: 'tel-national', extra: { inputmode: 'tel', placeholder: '912 345 678' }, ajuda: 'Recebe o pedido na app e aceita em 4 minutos.' })}</div>
@@ -158,11 +170,7 @@ function paginaPagar(ctx) {
       <button type="button" class="pagar__abrir" data-pagar-abrir aria-expanded="false" aria-controls="pagar-form"><span data-pagar-abrir-texto>Pagar de outra forma</span>${icone('chevronBaixo')}</button>
       <h2 class="pagar__subtitulo" data-pagar-escolha-titulo hidden>Pagar de outra forma</h2>
       <form class="pagar__form" id="pagar-form" data-pagar-form novalidate hidden>
-        <div class="metodos" role="radiogroup" aria-label="Forma de pagamento">
-          <label class="metodo" data-metodo="MBWAY"><input type="radio" name="metodo" value="MBWAY"><span><b class="metodo__logo metodo__logo--mbway">MB WAY</b>Telemóvel</span></label>
-          <label class="metodo" data-metodo="MB"><input type="radio" name="metodo" value="MB"><span><b class="metodo__logo metodo__logo--mb">Multibanco</b>Referência</span></label>
-          <label class="metodo" data-metodo="CCARD"><input type="radio" name="metodo" value="CCARD"><span><b class="metodo__logo">Visa · Mastercard</b>Cartão</span></label>
-        </div>
+        ${metodosHtml(ctx, { mbway: 'MBWAY', mb: 'MB', cartao: 'CCARD' })}
         <div data-pagar-mbway hidden>${campo({ id: 'pagar-telemovel', rotulo: 'Telemóvel do MB WAY', tipo: 'tel', auto: 'tel-national', extra: { inputmode: 'tel', placeholder: '912 345 678' }, ajuda: 'Recebe o pedido na app e aceita em 4 minutos.' })}</div>
         <div class="finalizar__erro" data-pagar-erro-caixa hidden><p data-pagar-erro role="alert"></p></div>
         <button class="botao botao--verde botao--largo" type="submit" data-pagar-botao>Pagar</button>

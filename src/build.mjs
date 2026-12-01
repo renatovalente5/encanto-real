@@ -67,7 +67,7 @@ async function copiarAssets(ctx) {
   }
   await cp(join(RAIZ, 'node_modules/opentype.js/dist/opentype.module.js'), join(SAIDA, 'assets/3d/opentype.module.js'));
   // media
-  for (const d of ['marca', 'fontes', 'fontes-3d', 'produtos', 'cenas', 'partilha']) await cp(join(RAIZ, 'media', d), join(SAIDA, 'media', d), { recursive: true });
+  for (const d of ['marca', 'fontes', 'fontes-3d', 'produtos', 'cenas', 'partilha', 'pagamentos']) await cp(join(RAIZ, 'media', d), join(SAIDA, 'media', d), { recursive: true, filter: (f) => !f.endsWith('.md') });
   // as fotografias verdadeiras para a web (scripts/fotos.py: .cache/fotos), sem os originais nem o manifesto
   const fotos = join(RAIZ, '.cache/fotos');
   if (existsSync(fotos)) for (const f of await readdir(fotos)) if (/\.(webp|jpg)$/.test(f)) await cp(join(fotos, f), join(SAIDA, 'assets/fotos', f));
