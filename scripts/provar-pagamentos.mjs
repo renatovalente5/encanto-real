@@ -616,7 +616,7 @@ const CENARIOS = [
     prova(!(await page.isDisabled('[data-botao-juntar]')), 'sem a ocupação, reserva-se na mesma');
   }],
 
-  ['Personalizado: a ficha, o carrinho, o finalizar (os extras no POST /checkout), a /pagar/ e a /obrigado/', async ({ page, w, captura }) => {
+  ['Personalizado: a ficha, o carrinho, o finalizar (os extras no POST /checkout), a /pagar/ e a /obrigado/', async ({ page, w, captura, medirCls }) => {
     await semear(page, { carrinho: [], festa: null });
     await page.goto(`${ORIGEM}/loja/enfeite-primeiro-natal/`);
     prova(await page.evaluate(() => !document.querySelector('input[name="modo"][value="aluguer"]') && !document.querySelector('[data-abrir-calendario]')), 'um personalizado: sem aluguer nem data da festa');
@@ -677,6 +677,7 @@ const CENARIOS = [
     w.estado = 'pers-paga';
     prova(await esperarTitulo(page, 'Está tudo pago', 5000), `pago (${await h1(page)})`);
     prova(await page.isVisible('[data-pagar-personalizacao]'), 'pago: o que vai escrito continua à vista');
+    await medirCls('/pagar/ personalizado → paga');
     await page.click('[data-pagar-seguir]');
     await page.waitForURL(`**/obrigado/?e=${E}&c=${C}`);
     prova(await esperarTitulo(page, 'Obrigado, Ana!'), `a /obrigado/ (${await h1(page)})`);
