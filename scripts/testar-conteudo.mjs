@@ -201,8 +201,10 @@ prova(extra({ id: 'ano', rotulo: 'O ano', maxLetras: 4, exemplo: '20a6', numeric
 prova(comPeca({ personalizavel: { maxLetras: 12, exemplo: 'A', extras: [1, 2, 3, 4].map((i) => ({ id: `c${i}`, rotulo: `C${i}`, maxLetras: 4 })) } }).includes('neutraliza peca:x:personalizavel.extras'), 'até 3 campos a mais');
 prova(comPeca({ personalizavel: { maxLetras: 40, exemplo: 'Olá', rotulo: '' } }).includes('avisa peca:x:personalizavel.rotulo'), 'o rótulo do campo principal');
 const comTemas = structuredClone(base.categorias);
-comTemas.find((c) => c.id === 'personalizados').temas.push({ id: 'natal', nome: 'Outra vez' });
-prova(chaves({ categorias: comTemas }).some((k) => k === 'bloqueia categoria:personalizados:temas.4:forma'), 'uma ocasião repetida pára a publicação');
+// a repetida vai para o fim: a posição é a de agora (a dona pode ter juntado ocasiões no painel)
+const temasP = comTemas.find((c) => c.id === 'personalizados').temas;
+temasP.push({ id: temasP[0]?.id || 'natal', nome: 'Outra vez' });
+prova(chaves({ categorias: comTemas }).some((k) => k === `bloqueia categoria:personalizados:temas.${temasP.length - 1}:forma`), 'uma ocasião repetida pára a publicação');
 prova(chaves({ entregas: { ...base.entregas, envioCorreio: { nome: 'Correio', preco: 5000 } } }).includes('avisa entregas:envioCorreio.preco') && !chaves({ entregas: { ...base.entregas, envioCorreio: { nome: 'Correio', preco: null } } }).some((k) => k.includes('envioCorreio')), 'o preço do correio: de 0 a 1000 €, ou vazio (desligado)');
 
 // as provas do SEO na cópia (o mapa sem datas: a cópia não tem git)

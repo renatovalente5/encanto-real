@@ -58,6 +58,7 @@ await mkdir(CAPTURAS, { recursive: true });
 
 // ------------------------------------------------------------------ os dados: um sábado daqui a 3 semanas, um arco
 const cat = JSON.parse(await readFile(join(RAIZ, '.cache/pagamentos/assets/catalogo.json'), 'utf8'));
+const HA_PERSONALIZADOS = (cat.produtos || []).some((p) => p.categoria === 'personalizados' && Array.isArray(p.fotos) && p.fotos.length);
 cat.porId = Object.fromEntries(cat.produtos.map((p) => [p.id, p]));
 const HOJE = iso(new Date());
 let FESTA = somarDias(HOJE, 21);
@@ -783,6 +784,9 @@ for (const motor of MOTORES) {
   for (const largura of LARGURAS) {
     for (const [nome, fn, opcoes] of CENARIOS) {
       if (SO && !nome.toLowerCase().includes(SO.toLowerCase())) continue;
+      // os cenários dos Personalizados precisam de pelo menos um no conteúdo, com fotografia (desde 1 dez 2026 só entram
+      // os artigos da dona, com as fotografias dela): sem nenhum, saltam e diz-se porquê
+      if (!HA_PERSONALIZADOS && /personaliz/i.test(nome)) { if (motor === MOTORES[0] && largura === LARGURAS[0]) console.log(`salta  · ${nome} (o conteúdo ainda não tem personalizados com fotografia)`); continue; }
       const antes = falhas;
       await cenario(nome, { motor, largura }, fn, opcoes);
       console.log(`${falhas === antes ? 'ok  ' : 'MAL '} ${motor} ${largura} · ${nome}`);
