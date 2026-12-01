@@ -82,12 +82,14 @@ a saúde do Worker boa; põe em pausa sempre; leva 2 a 3 minutos a chegar ao sit
 - `itens`: as linhas do carrinho tal como `calcular` as recebe (`id`, `modo` `aluguer`|`compra`, `cor`,
   `tamanho`, `texto`, `digito`, `qtd` 1–20). O Worker recusa um `id` que não exista, um `modo` que a peça não
   tem (`podeAlugar`/`podeComprar`), uma cor que não seja da peça (`cores`, os ids das `combinacoes`, ou `base`),
-  um tamanho que não exista, um texto com mais de 40 letras, um dígito fora de 0–9.
+  um tamanho que não exista, um texto com mais de 40 letras, um dígito fora de 0–9. Numa peça personalizável, o
+  que se escreve (o `texto` e os `extras`) segue o `docs/PERSONALIZADOS.md` (§3).
 - `festa`: obrigatória com algum aluguer (`AAAA-MM-DD`, de `primeiraDataPossivel(hoje)` a hoje + 365, com o
   hoje de Lisboa); sem aluguer, `null`. `nomeFesta` opcional (até 80).
-- `entrega.escolha`: `levantamento` | `entrega` | `montagem` | `transportadora`. `entrega` e `montagem` pedem
+- `entrega.escolha`: `levantamento` | `entrega` | `montagem` | `transportadora` | `correio`. `entrega` e `montagem` pedem
   morada, código postal (`0000-000`) numa das zonas (`zonaDoCodigoPostal` ≠ `fora`) e localidade;
-  `transportadora` só sem alugueres (peças compradas), com morada, código postal e localidade. O Worker passa ao
+  `transportadora` só sem alugueres (peças compradas), com morada, código postal e localidade; `correio` só com
+  personalizados comprados e o preço do dono (`docs/PERSONALIZADOS.md`), com a morada como a transportadora. O Worker passa ao
   `calcular` `{ modo: escolha === 'montagem' ? 'entrega' : escolha, zona, montagem: escolha === 'montagem' }`.
   `janela` (`manha`|`tarde`|null) só se guarda.
 - `cliente`: `nome` (2–80), `email`, `telefone` (9 algarismos começados por 2 ou 9, com ou sem +351), `nif`
@@ -136,7 +138,7 @@ referencia_pago, recebido_cents, pagamentos, reembolsado_cents, reembolsos[], re
 | `reservada` | Worker (ifthenpay) | o sinal (S) está pago; falta o resto (R) até `ate` |
 | `paga` | Worker (ifthenpay) ou painel | está tudo pago (T, ou S e R); ou o dono recebeu à mão |
 | `pronta` | painel | pronta para levantar (entrega `levantamento`) |
-| `enviada` | painel | seguiu pela transportadora (só peças compradas) |
+| `enviada` | painel | seguiu pela transportadora ou pelo correio (só peças compradas) |
 | `entregue` | painel | entregue ou levantada |
 | `devolvida` | painel | as peças alugadas voltaram (a caução acerta-se à parte) |
 | `anulada` | painel | o dono anulou |
@@ -147,7 +149,7 @@ Transições do painel (as outras, 409): `pendente` → `paga`|`anulada`; `reser
 `paga` → `pronta`|`enviada`|`entregue`|`anulada`; `pronta` → `entregue`|`anulada`; `enviada` →
 `entregue`|`anulada`; `entregue` → `devolvida` (só com alugueres); `expirou` → `paga`|`anulada`. Finais:
 `devolvida`, `anulada`, `reembolsada`, e `entregue` sem alugueres. `pronta` só com `levantamento`; `enviada` só
-com `transportadora`.
+com `transportadora` ou `correio`.
 
 Um pagamento só conta se a ifthenpay o confirmar (`/v2/payments/read` pelo id da parte, com o valor ≥ ao da
 parte); o callback é uma campainha. Pagamento numa encomenda anulada: fica no histórico e o dono é avisado
@@ -175,6 +177,9 @@ varredura dá-a por `expirou` e as peças voltam.
   "a_pagar": { "parte": "R", "cents": 3750, "ate": "2027-01-09" },
   "cliente": { "nome": "Ana" } }
 ```
+
+Uma linha de um personalizado leva também a `personalizacao` (`[{ "rotulo": "O nome", "valor": "Amália" }, …]`,
+`docs/PERSONALIZADOS.md`), e `entrega` pode ser `correio`.
 
 `pagamento` de cada parte é a `vistaDoPagamento` da LF Mobile (sem `requestId`): `metodo, prazo, pode_pedir,
 multibanco { entidade, referencia, expira }, mbway { pedido_em, estado }, ultimo_falhou, metodo_pago`.

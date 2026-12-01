@@ -54,14 +54,15 @@ leva a versão da encomenda: um «libertar» atrasado nunca apaga o «firmar» d
 cd worker/encomendas && npm test        # node --test, sem rede e sem dependências
 ```
 
-83 provas: a ifthenpay (valores, ids por parte, MB WAY, contas, callback, conferir, reembolsos, prazos do
+93 provas: a ifthenpay (valores, ids por parte, MB WAY, contas, callback, conferir, reembolsos, prazos do
 Multibanco), o `/checkout` (cada `campo`, as contas, os 409, a tentativa repetida, o sinal, os cupões, os modos, o CORS,
 o travão), a agenda (a corrida pela última unidade, as janelas, a ocupação, a caducidade, as versões, o pagamento
 depois de expirar), o pagamento (cada método, a página, o resto, o callback, a varredura, os lembretes), o painel (a
 lista, as transições, os reembolsos por parte, a agenda, a saúde), os emails (texto e HTML, a caução, a desistência,
-nunca «obrigação de pagar») e as corridas. A ifthenpay e o email são de faz-de-conta (`test/ajuda.mjs`); o catálogo é
-a cópia congelada `test/catalogo.json` (o `_site/assets/catalogo.json` de 1 dez 2026, com `pagamentos.modo = "online"`
-e a validade dos cupões em 2099). Os testes nunca chegam à rede (o `fetch` recusa tudo o que não é de faz-de-conta).
+nunca «obrigação de pagar»), as corridas e os Personalizados (o que se escreve, a personalização, o correio). A
+ifthenpay e o email são de faz-de-conta (`test/ajuda.mjs`); o catálogo é a cópia congelada `test/catalogo.json` (o
+`_site/assets/catalogo.json` de 1 dez 2026, com `pagamentos.modo = "online"` e a validade dos cupões em 2099). Os
+testes nunca chegam à rede (o `fetch` recusa tudo o que não é de faz-de-conta).
 
 O script de testes é `node --test "test/*.test.mjs"`: com o Node 22, `node --test test/` tenta correr a pasta como
 um ficheiro e falha.
