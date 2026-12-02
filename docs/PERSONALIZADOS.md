@@ -45,7 +45,7 @@ painel) lê e escreve. Onde não disser nada, vale o `docs/ENCOMENDAS.md`.
   devolve o preço do correio (0 a partir de `gratisAcima`), ou `null` (não se oferece) noutro carrinho.
 - O Worker (`/checkout`) confere cada campo: o principal obrigatório até `maxLetras`; cada extra obrigatório, até
   `maxLetras`, só algarismos se `numerico`; nenhum id que a peça não defina. Recusa com `campo: "itens"` e a frase com o
-  rótulo e o nome da peça («Escreva o ano em «Enfeite do Primeiro Natal».»).
+  rótulo e o nome da peça («Escreva o ano em «Enfeite Meu Primeiro Natal».»).
 - A linha da encomenda guarda `personalizacao: [{ "rotulo": "O nome", "valor": "Amália" }, { "rotulo": "O ano", "valor": "2026" }]`
   (e o `texto` de sempre). Os emails (cliente e dono), a `/obrigado/`, a `/pagar/` e a ficha do painel mostram-na.
 

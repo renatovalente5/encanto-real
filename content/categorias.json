@@ -26,7 +26,8 @@
   {
     "id": "personalizados",
     "nome": "Personalizados",
-    "frase": "Presentes feitos à medida, com o nome que escolher.",
+    "frase": "Presentes feitos à medida, com o nome, o ano ou a frase que escolher.",
+    "capa": "casinha-com-flores",
     "fundo": "lilas",
     "temas": [
       {

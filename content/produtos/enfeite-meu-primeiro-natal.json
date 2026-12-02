@@ -1,0 +1,35 @@
+{
+  "nome": "Enfeite Meu Primeiro Natal",
+  "categoria": "personalizados",
+  "resumo": "Árvore com «Meu primeiro Natal», o nome e o ano gravados, para pendurar na árvore de Natal.",
+  "material": "MDF, com gravação e a estrela dourada",
+  "aluguer": null,
+  "venda": {
+    "preco": 9,
+    "prazo": 5
+  },
+  "personalizavel": {
+    "maxLetras": 12,
+    "exemplo": "Amália",
+    "extras": [
+      {
+        "id": "ano",
+        "rotulo": "O ano",
+        "exemplo": "2026",
+        "maxLetras": 4,
+        "numerico": true
+      }
+    ]
+  },
+  "temas": [
+    "natal",
+    "bebe"
+  ],
+  "fotos": [
+    "enfeite-meu-primeiro-natal"
+  ],
+  "fundo": "areia",
+  "ordem": 1,
+  "destaque": false,
+  "selo": null
+}

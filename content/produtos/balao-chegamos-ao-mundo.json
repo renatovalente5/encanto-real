@@ -1,0 +1,25 @@
+{
+  "nome": "Balão Chegamos ao Mundo",
+  "categoria": "personalizados",
+  "resumo": "O balão «Chegamos ao Mundo» e doze nuvens, do 1.º mês ao 1.º ano, para a fotografia de cada mês.",
+  "material": "MDF pintado, com gravação",
+  "aluguer": null,
+  "venda": {
+    "preco": 35,
+    "prazo": 7
+  },
+  "conteudo": [
+    "O balão «Chegamos ao Mundo»",
+    "12 nuvens, do 1.º mês ao 1.º ano"
+  ],
+  "temas": [
+    "bebe"
+  ],
+  "fotos": [
+    "balao-chegamos-ao-mundo"
+  ],
+  "fundo": "areia",
+  "ordem": 3,
+  "destaque": false,
+  "selo": null
+}

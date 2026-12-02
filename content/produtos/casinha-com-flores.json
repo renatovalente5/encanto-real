@@ -1,0 +1,26 @@
+{
+  "nome": "Casinha com Flores",
+  "categoria": "personalizados",
+  "resumo": "Casinha de madeira com flores secas e a frase que escolher, gravada.",
+  "material": "Madeira de pinho, com flores secas",
+  "aluguer": null,
+  "venda": {
+    "preco": 18,
+    "prazo": 5
+  },
+  "personalizavel": {
+    "rotulo": "A frase",
+    "maxLetras": 40,
+    "exemplo": "Que nunca nos falte fé, amor e amizade"
+  },
+  "temas": [
+    "casa"
+  ],
+  "fotos": [
+    "casinha-com-flores"
+  ],
+  "fundo": "areia",
+  "ordem": 2,
+  "destaque": false,
+  "selo": null
+}

@@ -24,15 +24,16 @@ export const CATEGORIAS = {
   'arcos-e-paineis': 'Arcos e painéis para festas: aluguer e venda',
   'cilindros-e-mesas': 'Cilindros e mesas para festas: aluguer e venda',
   'figuras-e-letras': 'Figuras, letras e números em MDF para festas',
-  personalizados: 'Presentes personalizados com nome',
+  personalizados: 'Presentes personalizados com nome ou frase',
   cenarios: 'Cenários de festa completos: aluguer e venda',
 };
 
 /* Os títulos das peças que o nome não diz bem. As outras: «Nome para alugar ou comprar», «Nome para alugar» ou, nas
-   que só se vendem e levam o nome de quem compra, «Nome com nome» («Quadro do Primeiro Ano com nome»: é o que se
-   procura, e não depende do género da peça). */
+   que só se vendem e levam o que quem compra escreve, «Nome com nome» («Enfeite Meu Primeiro Natal com nome»: é o que
+   se procura, e não depende do género da peça; com outro rótulo, «com frase»). */
 const PECAS = {
   'nome-personalizado': 'Nome em MDF personalizado para festas',
+  'casinha-com-flores': 'Casinha com flores e frase personalizada',
 };
 
 export function resumir(texto, max = 160) {
@@ -68,7 +69,7 @@ export function tituloDaPeca(prod) {
   if (PECAS[prod.id]) return PECAS[prod.id];
   const aluga = podeAlugar(prod), vende = podeComprar(prod);
   if (aluga) return `${prod.nome} para alugar${vende ? ' ou comprar' : ''}`;
-  if (prod.personalizavel && !/nome|personaliz/i.test(prod.nome)) return `${prod.nome} com nome`;
+  if (prod.personalizavel && !/nome|personaliz/i.test(prod.nome)) return `${prod.nome} com ${String(prod.personalizavel.rotulo || 'O nome').trim().replace(/^(o|a|os|as)\s+/i, '').toLowerCase()}`;
   return prod.nome;
 }
 
