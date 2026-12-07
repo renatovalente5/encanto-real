@@ -46,7 +46,10 @@
   --vao: clamp(12px, 1.6vw, 20px);
   --seccao: clamp(40px, 5vw, 72px);
   --suave: cubic-bezier(.22, 1, .36, 1);
-  color-scheme: light;
+  /* «light dark» (aqui e na meta do base.mjs), sem nenhum estilo escuro: o navegador das apps da Meta no Android,
+     com o telemóvel em modo escuro, escurece sozinho as páginas que não o dizem («light» e «only light» não chegam).
+     Como as cores do site são todas explícitas, ele fica claro; o que o browser desenharia em escuro é desenhado aqui. */
+  color-scheme: light dark;
 }
 
 /* --------------------------------------------------------------------------------------- base */
@@ -132,7 +135,12 @@ main:focus { outline: none; }
 .topo__procura input { width: 100%; height: 44px; padding: 0 16px 0 44px; border-radius: 999px; border: 1.5px solid rgba(246, 228, 185, .35); background: var(--verde-campo); color: var(--champanhe); font-size: 15px; }
 .topo__procura input::placeholder { color: #E6D9B6; }
 .topo__procura input:focus { outline: none; border-color: var(--champanhe); }
-.topo__procura input::-webkit-search-cancel-button { filter: invert(1) sepia(1) saturate(.3); }
+/* A cruz das procuras desenhada aqui, na cor do texto de cada campo: a do browser muda com o modo escuro do telemóvel
+   (no campo verde do topo ficava escura, quase invisível). */
+.topo__procura input::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-inline-start: 6px; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F6E4B9' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
 .topo__accoes { display: flex; align-items: center; gap: 4px; }
 .topo__botao { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: inherit; text-decoration: none; transition: background .2s; }
 .topo__botao:hover { background: rgba(246, 228, 185, .12); }
@@ -215,6 +223,10 @@ dialog::backdrop { background: rgba(30, 34, 20, .42); backdrop-filter: blur(2px)
 .folha-procura__campo { position: relative; display: flex; align-items: center; gap: 8px; }
 .folha-procura__campo > .icone { position: absolute; left: 14px; width: 20px; height: 20px; color: var(--tinta-2); }
 .folha-procura__campo input { flex: 1; height: 50px; padding: 0 16px 0 44px; border-radius: 999px; border: 1.5px solid var(--linha); background: var(--branco); }
+.folha-procura__campo input::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-inline-start: 6px; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E6550' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
 .folha-procura .procura__resultados { position: fixed; top: 76px; left: var(--margem); right: var(--margem); box-shadow: none; background: transparent; max-height: calc(100dvh - 90px); }
 .aviso-flutuante { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); translate: -50% 0; z-index: 90; background: var(--verde-noite); color: var(--champanhe); padding: 12px 18px; border-radius: 999px; box-shadow: var(--sombra-forte); display: flex; align-items: center; gap: 14px; max-width: calc(100% - 24px); font-weight: 500; animation: sobe .3s var(--suave); }
 .aviso-flutuante button { border: 0; background: none; color: var(--champanhe); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px; }
