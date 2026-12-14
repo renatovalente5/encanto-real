@@ -1,8 +1,8 @@
 # Encanto Real — loja online (pré-visualização)
 
 Aluguer e venda de peças de festa em MDF (arcos, painéis, cilindros, mesas, figuras), de Esposende.
-No ar em https://encantoreal.pt, ainda como pré-visualização (noindex; propostas da capa em `/propostas/a|b|c/`).
-O endereço antigo, renatovalente5.github.io/encanto-real/, reencaminha para o domínio.
+No ar em https://encantoreal.pt, ainda como pré-visualização (noindex; propostas da capa em `/propostas/a|b|c/`),
+num Worker da Cloudflare só de ficheiros (`encanto-real-site`), desde 14 dez 2026. O GitHub Pages foi apagado.
 
 ## Como se trabalha
 
