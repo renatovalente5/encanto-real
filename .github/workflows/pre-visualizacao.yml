@@ -121,7 +121,8 @@ jobs:
           test -f _site/assets/catalogo.json || { echo "FALTA _site/assets/catalogo.json"; exit 1; }
           test -f _site/_redirects  || { echo "FALTA _site/_redirects"; exit 1; }
           test -z "$(find _site -name '*.md')" || { echo ".md NÃO devia ser publicado"; exit 1; }
-          for x in .git .github scripts src content media worker node_modules wrangler.json wrangler.jsonc wrangler.toml .dev.vars .env; do
+          # (a _site/media é do site: as imagens, as letras e a marca saem daí)
+          for x in .git .github scripts src content worker node_modules wrangler.json wrangler.jsonc wrangler.toml .dev.vars .env; do
             test ! -e "_site/$x" || { echo "$x NÃO devia ser publicado"; exit 1; }
           done
           if [ -n "${ZONA_ID:-}" ]; then
