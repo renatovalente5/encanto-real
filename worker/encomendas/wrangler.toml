@@ -73,9 +73,15 @@ class_name = "Contador"
 tag = "v1"
 new_sqlite_classes = ["Encomenda", "Agenda", "Contador"]
 
+# O site é o Worker encanto-real-site (rota encantoreal.pt/*), na mesma zona que este: um fetch() para o domínio não
+# lhe chegaria (iria à origem dos registos A). O catálogo pede-se por esta ligação (catalogo.js).
+[[services]]
+binding = "SITE"
+service = "encanto-real-site"
+
 [vars]
-# O site no domínio (GitHub Pages). O catálogo publicado (os preços, o stock, os cupões e o modo dos
-# pagamentos) lê-se daqui, com cache de 60 s.
+# O site no domínio (um Worker da Cloudflare). O catálogo publicado (os preços, o stock, os cupões e o modo dos
+# pagamentos) lê-se desta morada, pela ligação SITE.
 SITE_URL = "https://encantoreal.pt"
 CATALOGO_URL = "https://encantoreal.pt/assets/catalogo.json"
 # As origens que podem chamar as rotas públicas: só o domínio. O site local (http://localhost:4321) só vale

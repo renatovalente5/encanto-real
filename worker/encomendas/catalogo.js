@@ -4,9 +4,10 @@
  * no Worker daí a um minuto, e um pico de pedidos não martela o site. Um .json não entra na cache por
  * omissão, daí o cacheEverything (o mesmo da LF Mobile).
  *
- * O site está no GitHub Pages: o Worker lê-o pela morada. Se um dia o site passar para um Worker da mesma
- * zona, este fetch deixa de funcionar a partir de encomendas.encantoreal.pt (memória worker-na-mesma-zona):
- * aí, uma service binding. */
+ * O site é um Worker da mesma zona (encanto-real-site, na rota encantoreal.pt/*, desde 14 dez 2026): a partir de
+ * encomendas.encantoreal.pt, um fetch() para lá nunca chega a um Worker de rota (iria à origem dos registos A). Por
+ * isso, com a ligação de serviço SITE, o catálogo pede-se por ela (direto ao Worker do site, sem cache: são só
+ * ficheiros); sem ela (os testes antigos, um wrangler dev), pela rede, como antes. */
 
 export const CACHE = Object.freeze({ cf: Object.freeze({ cacheTtl: 60, cacheEverything: true }) });
 
@@ -15,7 +16,7 @@ export const urlDoCatalogo = (env) => String(env.CATALOGO_URL || `${siteUrl(env)
 
 export async function lerCatalogo(env) {
   const url = urlDoCatalogo(env);
-  const r = await fetch(url, CACHE);
+  const r = env.SITE ? await env.SITE.fetch(new Request(url)) : await fetch(url, CACHE);
   if (!r.ok) throw new Error(`catálogo ${url}: HTTP ${r.status}`);
   const cat = await r.json();
   if (!cat || typeof cat !== 'object' || !Array.isArray(cat.produtos) || !cat.entregas || !Array.isArray(cat.entregas.zonas)) {
