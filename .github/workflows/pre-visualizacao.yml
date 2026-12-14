@@ -1,13 +1,18 @@
-# A loja Encanto Real em https://encantoreal.pt (GitHub Pages; o domínio está na Hostinger, com os A/AAAA do Pages e o
-# www em CNAME para renatovalente5.github.io). O endereço antigo renatovalente5.github.io/encanto-real/ reencaminha.
+# A loja Encanto Real em https://encantoreal.pt, num Worker da Cloudflare só de ficheiros (encanto-real-site, na rota
+# encantoreal.pt/*). Uma loja nunca fica no GitHub Pages: os termos dele não a deixam (o Pages serviu-a até 14 dez
+# 2026). A Cloudflare: o segredo CLOUDFLARE_API_TOKEN (só Workers Scripts: Edit e Account Settings: Read na conta, e
+# Workers Routes: Edit na zona) e as variáveis CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_ZONE_ID. DOIS JOBS: o «construir»
+# (sem segredos: constrói, testa e embrulha a _site num artefacto) e o «publicar» (só ele tem o token: sem checkout,
+# confere o embrulho, escreve a configuração do wrangler aqui e publica).
 #
 # Ainda é a PRÉ-VISUALIZAÇÃO (content/site.json → "preVisualizacao": true): noindex em todas as páginas, a conta fica só
 # no browser e os dados legais por escrever aparecem como «[por confirmar: …]». As três propostas da página inicial
 # ficam em /propostas/a/, /b/ e /c/.
 # Os pagamentos (1 dez 2026) ligam-se à parte, no painel (content/site.json → pagamentos.modo, «desligados» ou
 # «online»); desligados, o «Pagar» abre a janela de pré-visualização. O servidor das encomendas é o Worker
-# worker/encomendas (encomendas.encantoreal.pt), que se publica com o wrangler e tem as provas no encomendas.yml; o
-# site fica no GitHub Pages. Os passos deste workflow são os que o painel imita no ensaio (github-de-ensaio.mjs).
+# worker/encomendas (encomendas.encantoreal.pt), que se publica com o wrangler e tem as provas no encomendas.yml; lê
+# o catálogo (/assets/catalogo.json) pela ligação de serviço SITE a este Worker (estão na mesma zona). Os passos deste
+# workflow são os que o painel imita no ensaio (github-de-ensaio.mjs).
 name: Pré-visualização
 
 on:
@@ -75,20 +80,72 @@ jobs:
         run: node scripts/testar-conteudo.mjs
         env:
           PYTHON: python
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - name: Preparar para a Cloudflare
+        run: bash scripts/preparar-cloudflare.sh _site
+      - name: Embrulhar o site
+        run: tar -czf site.tgz -C _site .
+      - name: Guardar o site construído
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          path: ./_site
+          name: site
+          path: site.tgz
+          if-no-files-found: error
+          retention-days: 7
 
   publicar:
     needs: construir
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publicacao.outputs.page_url }}
+    permissions: {}
     steps:
-      - id: publicacao
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Buscar o site construído
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+      - name: Preparar o site
+        env:
+          ZONA_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          set -euo pipefail
+          test "$(ls -A)" = "site.tgz" || { echo "o artefacto traz mais do que o site.tgz: $(ls -A | tr '\n' ' ')"; exit 1; }
+          tar -tzf site.tgz > nomes.txt
+          tar -tvzf site.tgz > tipos.txt
+          if grep -Eq '(^/|(^|/)\.\.(/|$))' nomes.txt; then echo "caminhos proibidos no embrulho"; exit 1; fi
+          if grep -Evq '^[-d]' tipos.txt; then echo "ligações ou ficheiros especiais no embrulho"; grep -Ev '^[-d]' tipos.txt; exit 1; fi
+          rm nomes.txt tipos.txt
+          mkdir _site && tar -xzf site.tgz -C _site && rm site.tgz
+          test -f _site/index.html  || { echo "FALTA _site/index.html"; exit 1; }
+          test -f _site/404.html    || { echo "FALTA _site/404.html"; exit 1; }
+          test -f _site/assets/catalogo.json || { echo "FALTA _site/assets/catalogo.json"; exit 1; }
+          test -f _site/_redirects  || { echo "FALTA _site/_redirects"; exit 1; }
+          test -z "$(find _site -name '*.md')" || { echo ".md NÃO devia ser publicado"; exit 1; }
+          for x in .git .github scripts src content media worker node_modules wrangler.json wrangler.jsonc wrangler.toml .dev.vars .env; do
+            test ! -e "_site/$x" || { echo "$x NÃO devia ser publicado"; exit 1; }
+          done
+          if [ -n "${ZONA_ID:-}" ]; then
+            [[ "$ZONA_ID" =~ ^[0-9a-f]{32}$ ]] || { echo "CLOUDFLARE_ZONE_ID não parece um id de zona"; exit 1; }
+            ZONA="\"zone_id\": \"$ZONA_ID\""
+          else
+            ZONA='"zone_name": "encantoreal.pt"'
+          fi
+          cat > wrangler.json <<JSON
+          {
+            "name": "encanto-real-site",
+            "compatibility_date": "2026-12-01",
+            "assets": { "directory": "./_site", "html_handling": "none", "not_found_handling": "404-page" },
+            "routes": [ { "pattern": "encantoreal.pt/*", $ZONA } ],
+            "workers_dev": false,
+            "preview_urls": false
+          }
+          JSON
+          cat wrangler.json
+          echo "ok: $(find _site -type f | wc -l | tr -d ' ') ficheiros"
+      - name: Publicar na Cloudflare
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.145.0'
+          command: deploy --config wrangler.json
