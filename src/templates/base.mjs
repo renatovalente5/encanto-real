@@ -309,7 +309,7 @@ ${esquema ? `<script type="application/ld+json">${json(esquema)}</script>` : ''}
 <script type="module" src="${u(ctx, `/assets/js/app.js?v=${ctx.versao}`)}"></script>
 ${scripts.map((s) => `<script type="module" src="${u(ctx, `/assets/js/${s}?v=${ctx.versao}`)}"></script>`).join('\n')}
 </head>
-<body class="${esc(classe)}" data-api="${esc(ctx.api || '')}" data-pagamentos="${esc(ctx.pagamentos?.modo || 'desligados')}">
+<body class="${esc(classe)}" data-api="${esc(ctx.api || '')}" data-pagamentos="${esc(ctx.pagamentos?.modo || 'desligados')}"${ctx.pagamentos?.festas === 'brevemente' ? ' data-festas="brevemente"' : ''}>
 <a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
 ${sprite()}
 ${cabecalho(ctx, { atual, caminho })}

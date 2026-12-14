@@ -232,6 +232,10 @@ function envioDosPersonalizados(ctx) {
     : h`${nome} por ${euros(c.preco)}${typeof c.gratisAcima === 'number' ? ` (grátis a partir de ${euros(c.gratisAcima)})` : ''}, ou levantamento grátis em ${site.localidade}.`;
 }
 
+// AS FESTAS AINDA NÃO (content/site.json → pagamentos.festas = "brevemente", 14 dez 2026: a Elizangela já faz os
+// Personalizados, mas ainda não os painéis nem o aluguer). Só as peças de festa: os Personalizados vendem-se na mesma.
+export const festasBrevemente = (ctx) => ctx.pagamentos?.festas === 'brevemente';
+
 // Nos Personalizados (pers) só se compra: sem data, sinal nem caução; o botão é «Comprar», o envio é o das peças
 // pequenas (por correio, quando se oferece) e a desistência numa linha: sem devolução no que se escreve à medida; com os
 // 14 dias da lei numa peça sem nada para escrever.
@@ -264,14 +268,17 @@ function compraHtml(ctx, prod, { pers = false } = {}) {
   </ul>
 </form>`;
   }
-  return h`<form class="compra" data-compra novalidate>
+  // as festas ainda não (festasBrevemente): os preços e as opções (a cor, o tamanho, o 3D) ficam; a data, a
+  // quantidade, o botão e as linhas da entrega dão lugar ao «Brevemente»
+  const brevemente = festasBrevemente(ctx);
+  return h`<form class="compra" data-compra${brevemente ? h` data-brevemente` : ''} novalidate>
   ${alugar && comprar ? h`<div class="modos" role="radiogroup" aria-label="Alugar ou comprar">
     <label class="modo"><input type="radio" name="modo" value="aluguer" checked><span class="modo__nome">Alugar</span><span class="modo__preco"><strong data-preco="aluguer">${euros(pa)}</strong> <small>por evento</small></span></label>
     <label class="modo"><input type="radio" name="modo" value="compra"><span class="modo__nome">Comprar</span><span class="modo__preco"><strong data-preco="compra">${euros(pv)}</strong> <small>fica para si</small></span></label>
   </div>` : h`<input type="hidden" name="modo" value="${alugar ? 'aluguer' : 'compra'}">
   <p class="compra__preco-unico"><strong data-preco="${alugar ? 'aluguer' : 'compra'}">${euros(alugar ? pa : pv)}</strong> <small data-nota-preco>${alugar ? 'por evento' : prod.personalizavel && prod.venda.porLetra ? `com ${prod.personalizavel.exemplo.length} letras` : ''}</small></p>`}
   ${opcoesHtml(ctx, prod)}
-  ${alugar ? h`<div class="data-festa" data-so-modo="aluguer">
+  ${brevemente ? h`<div class="aviso-pausa aviso-brevemente" data-aviso-brevemente>${icone('info')}<p><strong>Brevemente.</strong> Vai poder ${alugar && comprar ? 'alugar ou comprar' : alugar ? 'alugar' : 'comprar'} esta peça aqui no site.</p></div>` : h`${alugar ? h`<div class="data-festa" data-so-modo="aluguer">
     <span class="opcao__rotulo" id="rot-data">Data da festa</span>
     <button type="button" class="campo-data campo-data--grande" data-abrir-calendario="produto" aria-haspopup="dialog" aria-describedby="rot-data">
       ${icone('calendario')}<span><strong data-data-texto>Escolher a data</strong><small data-janela>Levanta na véspera e devolve no dia a seguir</small></span>${icone('chevronBaixo')}
@@ -294,7 +301,7 @@ function compraHtml(ctx, prod, { pers = false } = {}) {
     ${alugar ? h`<li data-so-modo="aluguer">${icone('escudo')}<span>Caução de ${euros(prod.aluguer.caucao)}, paga na entrega e devolvida na recolha. <a href="${u(ctx, '/ajuda/como-alugar/')}">Como funciona</a></span></li>` : ''}
     ${alugar && comprar ? h`<li data-so-modo="aluguer">${icone('etiqueta')}<span>Gostou? Se a comprar até 30 dias depois, desconta o aluguer.</span></li>` : ''}
     ${comprar && !prod.personalizavel ? h`<li data-so-modo="compra"${attrs({ hidden: alugar })}>${icone('girar')}<span>Tem 14 dias para desistir da compra. Garantia de 3 anos.</span></li>` : ''}
-  </ul>
+  </ul>`}
 </form>`;
 }
 
@@ -417,10 +424,10 @@ function paginaProduto(ctx, prod) {
     <div class="fila fila--ficha"><div class="fila__lista" data-vistos-lista></div></div>
   </section>
 </div>
-<div class="barra-compra" data-barra-compra hidden>
+${!pers && festasBrevemente(ctx) ? '' : h`<div class="barra-compra" data-barra-compra hidden>
   <div class="barra-compra__texto"><strong>${prod.nome}</strong><span data-barra-preco></span></div>
   <button type="button" class="botao botao--verde" data-barra-botao>${alugar ? 'Reservar' : pers ? 'Comprar' : 'Juntar'}</button>
-</div>
+</div>`}
 <script type="application/json" id="dados-ficha">${json(dadosFicha)}</script>`;
   return pagina(ctx, {
     titulo: tituloDaPeca(prod),
@@ -435,7 +442,7 @@ function paginaProduto(ctx, prod) {
       ldPeca(site, ctx.dados.entregas, prod, cat, [
         ...vistas.map(([v, c]) => `/media/produtos/${prod.id}/${v}-${c}-1200.webp`).filter((f) => existsSync(join(ctx.raiz, f))),
         ...fotos.map((f) => `/assets/fotos/${f.ficheiros['1200']}`),
-      ]),
+      ], { brevemente: !pers && festasBrevemente(ctx) }),
       ldMigalhas(site, pers
         ? [['Início', '/'], [cat.nome, '/personalizados/'], [prod.nome, `/loja/${prod.id}/`]]
         : [['Início', '/'], ['Festas', '/loja/'], [cat.nome, `/loja/${cat.id}/`], [prod.nome, `/loja/${prod.id}/`]]),

@@ -120,7 +120,8 @@ async function atualizar({ amostras = false, semVisor = false } = {}) {
   raiz.querySelector('[data-monta-pecas]').textContent = `${venda.length} ${venda.length === 1 ? 'peça' : 'peças'}${esgotadas.length ? ` · esgotado a ${dataCurta(festa)}: ${esgotadas.join(', ')}` : ''}`;
   raiz.querySelector('[data-monta-preco]').textContent = venda.length ? euros(total) : '—';
   raiz.querySelector('[data-monta-caucao]').textContent = euros(caucao);
-  raiz.querySelector('[data-data-texto]').textContent = festa ? dataCurta(festa) : 'Escolher';
+  const dataTexto = raiz.querySelector('[data-data-texto]'); // sem ela com as festas ainda fechadas («Brevemente»)
+  if (dataTexto) dataTexto.textContent = festa ? dataCurta(festa) : 'Escolher';
   // fragmento para partilhar
   const frag = new URLSearchParams({ f: e.fundo, cf: e.cores.fundo || '', p: e.pedestais, cp: e.cores.pedestais || '', m: e.mesa, cm: e.cores.mesa || '', d: e.detalhes.join('.'), n: e.digito });
   history.replaceState(null, '', `${location.pathname}#${frag}`);
@@ -180,6 +181,7 @@ if (raiz) {
   });
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    if (document.body.dataset.festas === 'brevemente') return; // as festas ainda não: nada vai para o carrinho
     let { venda, esgotadas } = await atualizar();
     if (!venda.length) { aviso('Escolha pelo menos uma peça.'); return; }
     if (!guardado('festa', null)) {

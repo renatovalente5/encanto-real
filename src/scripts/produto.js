@@ -167,10 +167,13 @@ function iniciar() {
         escreverTexto(disp, '');
       }
     }
+    // (com as festas ainda fechadas, a ficha de uma peça de festa não tem quantidade nem botão: «Brevemente»)
     const qtd = form.querySelector('[name="qtd"]');
-    if (e.modo === 'aluguer' && f) qtd.max = Math.max(1, ocupacaoConhecida() ? disponiveisAgora(prod, f) : prod.aluguer?.stock || 1);
-    else qtd.max = 20;
-    if (Number(qtd.value) > Number(qtd.max)) qtd.value = qtd.max;
+    if (qtd) {
+      if (e.modo === 'aluguer' && f) qtd.max = Math.max(1, ocupacaoConhecida() ? disponiveisAgora(prod, f) : prod.aluguer?.stock || 1);
+      else qtd.max = 20;
+      if (Number(qtd.value) > Number(qtd.max)) qtd.value = qtd.max;
+    }
     // chega a tempo? (compra)
     const tempo = form.querySelector('[data-chega-a-tempo]');
     if (tempo) {
@@ -184,10 +187,12 @@ function iniciar() {
     const unit = precoUnitario(prod, e.modo, e) || 0;
     const total = unit * e.qtd;
     const botao = form.querySelector('[data-botao-juntar]');
-    escreverTexto(botao, e.modo === 'aluguer'
-      ? (f ? (podeReservar ? `Reservar para ${dataCurta(f)} · ${euros(total)}` : 'Esgotado nesse dia') : 'Escolher a data e reservar')
-      : `${form.dataset.rotuloCompra || 'Juntar ao carrinho'} · ${euros(total)}`);
-    botao.disabled = e.modo === 'aluguer' && f && !podeReservar;
+    if (botao) {
+      escreverTexto(botao, e.modo === 'aluguer'
+        ? (f ? (podeReservar ? `Reservar para ${dataCurta(f)} · ${euros(total)}` : 'Esgotado nesse dia') : 'Escolher a data e reservar')
+        : `${form.dataset.rotuloCompra || 'Juntar ao carrinho'} · ${euros(total)}`);
+      botao.disabled = e.modo === 'aluguer' && f && !podeReservar;
+    }
     const bp = document.querySelector('[data-barra-preco]');
     if (bp) escreverTexto(bp, `${euros(unit)}${e.modo === 'aluguer' ? ' por evento' : ''}`);
   }
@@ -221,6 +226,7 @@ function iniciar() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (form.hasAttribute('data-brevemente')) return; // as festas ainda não: nada vai para o carrinho
     const est = estado();
     const erro = form.querySelector('[data-erro]');
     erro.hidden = true;
@@ -258,7 +264,7 @@ function iniciar() {
   // ----------------------------------------------------------------- barra de compra no telemóvel
   const barra = document.querySelector('[data-barra-compra]');
   const botaoPrincipal = form.querySelector('[data-botao-juntar]');
-  if (barra && 'IntersectionObserver' in window) {
+  if (barra && botaoPrincipal && 'IntersectionObserver' in window) {
     new IntersectionObserver(([en]) => {
       const passou = !en.isIntersecting && en.boundingClientRect.top < 0;
       barra.hidden = !passou || innerWidth >= 900;

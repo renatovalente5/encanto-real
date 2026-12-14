@@ -22,6 +22,7 @@
   "preVisualizacao": true,
   "variante": "b",
   "pagamentos": {
-    "modo": "online"
+    "modo": "online",
+    "festas": "brevemente"
   }
 }

@@ -48,9 +48,11 @@ let onde = '';
 const prova = (ok, m) => { provas++; if (!ok) { falhas++; console.log(`FALHA [${onde}] ${m}`); } return ok; };
 
 // ------------------------------------------------------------------ as duas construções
-// a pré-visualização força «desligados»: o content/site.json diz o modo de agora (desde 1 dez 2026, «online»)
+// a pré-visualização força «desligados»: o content/site.json diz o modo de agora (desde 1 dez 2026, «online»). As
+// festas abertas à força: estas provas são as do aluguer e da compra (desde 14 dez 2026 o conteúdo diz «brevemente», e
+// isso prova-se em scripts/provar-festas.mjs).
 for (const [saida, extra] of [['.cache/pagamentos', ['--pagamentos=online']], ['.cache/pagamentos-pre', ['--pagamentos=desligados']]]) {
-  const r = spawnSync('node', ['src/build.mjs', `--saida=${saida}`, ...extra], { cwd: RAIZ, encoding: 'utf8' });
+  const r = spawnSync('node', ['src/build.mjs', `--saida=${saida}`, '--festas=abertas', ...extra], { cwd: RAIZ, encoding: 'utf8' });
   if (r.status !== 0) { console.error(r.stderr || r.stdout); process.exit(1); }
   console.log(r.stdout.trim());
 }

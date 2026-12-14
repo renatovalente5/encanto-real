@@ -42,6 +42,13 @@ export const avisoDe = (cat) => {
   return a || null;
 };
 
+/* AS FESTAS AINDA NÃO (14 dez 2026; a Elizangela: «Os personalizados, as peças pequenas dá pra deixar pra comprar…
+   Só os painéis de festas que ainda não consigo», e do aluguer: «Nem a locação»). Com `pagamentos.festas =
+   "brevemente"` só se encomendam os Personalizados comprados: uma peça de festa, alugada ou comprada, é recusada no
+   /checkout. O site já o diz antes (a ficha, o «Monta», o carrinho e o finalizar); isto é a guarda. */
+export { FESTAS_BREVEMENTE } from '../../src/scripts/regras.js';
+export const festasFechadas = (cat) => Boolean(cat && cat.pagamentos && cat.pagamentos.festas === 'brevemente');
+
 /* As peças por id, como o site as dá ao `calcular` (src/scripts/estado.js, catalogo: c.porId). */
 export const produtosPorId = (cat) => Object.fromEntries((cat.produtos || []).filter((p) => p && typeof p.id === 'string').map((p) => [p.id, p]));
 

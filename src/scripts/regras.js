@@ -204,6 +204,11 @@ export function correioLigado(entregas) {
 export const soPersonalizadosComprados = (linhas, produtosPorId) => Array.isArray(linhas) && linhas.length > 0
   && linhas.every((l) => l && l.modo === 'compra' && produtosPorId[l.id] && linhaDe(produtosPorId[l.id]) === PERSONALIZADOS);
 export const oferecerCorreio = (linhas, produtosPorId, entregas) => correioLigado(entregas) && soPersonalizadosComprados(linhas, produtosPorId);
+// AS FESTAS AINDA NÃO (14 dez 2026; content/site.json → pagamentos.festas = "brevemente"): só se encomendam os
+// Personalizados comprados. Uma peça de festa é uma que a loja conhece e que não é um personalizado comprado. A frase é a
+// mesma no carrinho, no finalizar e na recusa do Worker.
+export const pecaDeFesta = (l, produtosPorId) => Boolean(l && produtosPorId[l.id]) && !soPersonalizadosComprados([l], produtosPorId);
+export const FESTAS_BREVEMENTE = 'As peças de festa ainda não se alugam nem compram no site (só os Personalizados). Tire-as do carrinho para continuar.';
 
 // modos de entrega: 'levantamento' | 'entrega' (com recolha, nos alugueres) | 'transportadora' (só compras) |
 // 'correio' (só personalizados comprados, com o preço do dono; grátis a partir de envioCorreio.gratisAcima)

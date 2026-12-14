@@ -161,7 +161,9 @@ export const ldMigalhas = (site, itens) => ({
    apareceria no Google como o preço da peça. Imagens: as vistas que a ficha mostra (WebP, que o Google lê).
    Uma peça só de aluguer (o que o painel cria por omissão) não tem Product: sem um preço de compra, o Google só via um
    Product incompleto (um erro na Search Console) ou um preço que não se pode pagar. A ficha fica com as migalhas. */
-export function ldPeca(site, entregas, prod, cat, imagens) {
+// `brevemente`: uma peça de festa com as festas ainda fechadas (pagamentos.festas): o Offer fica, mas OutOfStock — o
+// Google não pode mostrar «em stock» uma peça que o site ainda não vende.
+export function ldPeca(site, entregas, prod, cat, imagens, { brevemente = false } = {}) {
   const url = `${site.url}/loja/${prod.id}/`;
   const pv = precoDesde(prod, 'compra');
   if (pv == null) return null;
@@ -177,7 +179,7 @@ export function ldPeca(site, entregas, prod, cat, imagens) {
     ...(pv != null ? {
       offers: {
         '@type': 'Offer', url, price: pv.toFixed(2), priceCurrency: 'EUR',
-        availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@id': id(site, 'loja') },
+        availability: brevemente ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@id': id(site, 'loja') },
         ...(portes != null ? { shippingDetails: { '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: portes.toFixed(2), currency: 'EUR' }, shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PT' } } } : {}),
         ...(prod.personalizavel ? { hasMerchantReturnPolicy: semDevolucao(site) } : {}),
       },

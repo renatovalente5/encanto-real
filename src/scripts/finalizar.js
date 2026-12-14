@@ -4,7 +4,7 @@
 // encomenda ao Worker (POST /checkout, docs/ENCOMENDAS.md §3): o carrinho esvazia-se e segue-se para a página de
 // pagamento (/pagar/) ou para o formulário do cartão.
 import { guardado, guardar, BASE, API, catalogo, ouvir, escreverTexto, escreverHtml } from './estado.js';
-import { calcular, euros, zonaDoCodigoPostal, validarCodigoPostal, dataLonga, dataCurta, janelaAluguer, cents, restoAte, primeiraDataPossivel, iso, personalizacaoDe, textoDaPersonalizacao, faltaNaPersonalizacao } from './regras.js';
+import { calcular, euros, zonaDoCodigoPostal, validarCodigoPostal, dataLonga, dataCurta, janelaAluguer, cents, restoAte, primeiraDataPossivel, iso, personalizacaoDe, textoDaPersonalizacao, faltaNaPersonalizacao, pecaDeFesta, FESTAS_BREVEMENTE } from './regras.js';
 import { escolherData } from './calendario.js';
 import { itens, festa, totaisHtml, cupaoParaOWorker, fraseDoCupao } from './carrinho.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
@@ -88,6 +88,10 @@ async function abrirCalendario(atual) {
 // Em pausa (o interruptor do painel): o aviso está na página (compra.mjs, avisoDaPausa); o «Pagar» não segue e a
 // janela da pré-visualização nunca abre — os clientes são a sério.
 const emPausa = () => document.body?.dataset.pagamentos === 'pausa';
+// As festas ainda não (content/site.json → pagamentos.festas = "brevemente", a marca no <body>): com uma peça de festa
+// no carrinho o «Pagar» não segue, e a frase (a da recusa do Worker) fica por cima dele com «Rever o carrinho».
+const festasNoCarrinho = (lista, cat) => document.body?.dataset.festas === 'brevemente' && lista.some((it) => pecaDeFesta(it, cat.porId));
+let paradoPelasFestas = false;
 
 async function recalcular() {
   if (saindo) return;
@@ -171,6 +175,18 @@ async function recalcular() {
   const agoraJa = dele ? eurosDe(dele.agora_cents) : euros(r.aPagarAgora, { semCentimosRedondos: false });
   escreverHtml(raiz.querySelector('[data-total-botao]'), `<span>Total</span><strong>${total}</strong>${agoraJa !== total ? `<small>Agora ${agoraJa}</small>` : ''}`);
   if (!enviando && !emPausa()) escreverTexto(raiz.querySelector('[data-pagar]'), `Pagar ${agoraJa}`);
+  // (em pausa fica a frase da pausa; e se a peça de festa sair do carrinho noutro separador, o «Pagar» volta)
+  if (!emPausa() && festasNoCarrinho(lista, cat)) {
+    const b = raiz.querySelector('[data-pagar]');
+    b.disabled = true;
+    escreverTexto(b, 'Só os Personalizados');
+    erroGeral(FESTAS_BREVEMENTE, [ligacaoAccao('Rever o carrinho', `${BASE}/carrinho/`)]);
+    paradoPelasFestas = true;
+  } else if (paradoPelasFestas) {
+    paradoPelasFestas = false;
+    raiz.querySelector('[data-pagar]').disabled = semMetodos;
+    erroGeral(null);
+  }
   // métodos
   const m = escolhido('metodo');
   raiz.querySelector('[data-metodo-mbway]').hidden = m !== 'mbway';
@@ -523,6 +539,7 @@ if (form) {
     e.preventDefault();
     if (enviando || emPausa()) return; // em pausa nada segue (e a janela da pré-visualização nunca abre)
     await recalcular();
+    if (paradoPelasFestas) { raiz.querySelector('[data-erro-accoes] a')?.focus(); return; }
     const erros = validar();
     if (erros.length) {
       if (erros[0] === 'festa') { await abrirCalendario(null); return; }

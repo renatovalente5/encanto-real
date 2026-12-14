@@ -1,6 +1,6 @@
 // O carrinho: guardar, mudar e desenhar (gaveta e página /carrinho/). Os preços vêm sempre das regras.
 import { guardado, guardar, BASE, catalogo, aviso, ouvir, pagamentosOnline } from './estado.js';
-import { calcular, euros, dataLonga, dataCurta, janelaAluguer, eDiaDeSemana, DESCONTO_SEMANA, validarCupao, iso, personalizacaoDe, textoDaPersonalizacao, faltaNaPersonalizacao } from './regras.js';
+import { calcular, euros, dataLonga, dataCurta, janelaAluguer, eDiaDeSemana, DESCONTO_SEMANA, validarCupao, iso, personalizacaoDe, textoDaPersonalizacao, faltaNaPersonalizacao, pecaDeFesta, FESTAS_BREVEMENTE } from './regras.js';
 import { escolherData } from './calendario.js';
 import { srcDaPeca, extraDaImagem } from './imagens.js';
 
@@ -130,12 +130,15 @@ async function desenhar(el, { compacta }) {
     el.innerHTML = `<div class="carrinho__vazio"><svg class="icone icone--grande"><use href="#i-saco"/></svg><p><strong>O carrinho está vazio.</strong></p><p>Escolha peças para a festa ou um presente personalizado.</p><p class="carrinho__linhas"><a class="botao botao--verde" href="${BASE}/loja/">Festas</a><a class="botao botao--contorno" href="${BASE}/personalizados/">Personalizados</a></p></div>`;
     return;
   }
-  el.innerHTML = `${blocoFesta(r)}
+  // as festas ainda não (content/site.json → pagamentos.festas, a marca no <body>): com uma peça de festa no carrinho (de
+  // antes, ou de «Encomendar outra vez») não se segue para o finalizar, e o aviso fica no lugar do «Falta a data da festa»
+  const festasAqui = document.body?.dataset.festas === 'brevemente' && r.linhas.some((l) => pecaDeFesta(l, cat.porId));
+  el.innerHTML = `${festasAqui ? `<div class="aviso-pausa aviso-brevemente" role="status" data-aviso-festas><svg class="icone"><use href="#i-info"/></svg><p>${esc(FESTAS_BREVEMENTE)}</p></div>` : blocoFesta(r)}
     <ul class="linhas">${r.linhas.map((l) => linhaHtml(l, cat, { compacta })).join('')}</ul>
     ${compacta ? '' : `<form class="cupao" data-cupao><label for="cupao">Código de desconto</label><div class="cupao__campo"><input class="campo" id="cupao" name="cupao" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(guardado('cupao', '') || '')}" placeholder="Ex.: BEMVINDO10"><button class="botao botao--contorno" type="submit">Aplicar</button></div>${fraseDoCupao(r, cat)}</form>`}
     <div class="carrinho__resumo">
       ${totaisHtml(r)}
-      <a class="botao botao--verde botao--largo" href="${BASE}/finalizar/" data-finalizar>Finalizar encomenda</a>
+      ${festasAqui ? '<button class="botao botao--verde botao--largo" type="button" disabled data-finalizar>Finalizar encomenda</button>' : `<a class="botao botao--verde botao--largo" href="${BASE}/finalizar/" data-finalizar>Finalizar encomenda</a>`}
       ${compacta ? `<a class="botao botao--contorno botao--largo" href="${BASE}/carrinho/">Ver o carrinho</a>` : '<p class="carrinho__seguro"><svg class="icone"><use href="#i-escudo"/></svg>Pagamento seguro com MB WAY, cartão ou Multibanco.</p>'}
     </div>`;
 }

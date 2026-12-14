@@ -49,6 +49,15 @@ O modo liga-se no painel (o interruptor «Pagamentos no site», que grava o `sit
 a saúde do Worker boa; põe em pausa sempre; leva 2 a 3 minutos a chegar ao site). Não depende da `preVisualizacao`: pode haver pagamentos a sério num site ainda noindex
 (é assim que se faz o primeiro pagamento de prova).
 
+**As festas ainda fechadas** (14 dez 2026; a Elizangela: os Personalizados já os faz, os painéis e o aluguer ainda não):
+`"pagamentos": { …, "festas": "brevemente" }`, ao lado do modo e independente dele. Só se encomendam os Personalizados
+comprados (`pecaDeFesta` em `src/scripts/regras.js`, partilhada com o Worker). As fichas das peças de festa e o «Monta o
+teu cenário» mostram os preços e as opções com o «Brevemente», sem data, quantidade nem botão (e o JSON-LD diz
+`OutOfStock`); com uma peça de festa no carrinho, o «Finalizar encomenda» e o «Pagar» param com a frase
+`FESTAS_BREVEMENTE` e «Rever o carrinho»; o Worker recusa-a com 400 `{ erro: FESTAS_BREVEMENTE, campo: 'itens' }`
+(`test/festas.test.mjs`). Abrir: tirar a chave do `site.json` (o painel ainda não tem interruptor; guarda a chave
+quando grava o modo). A prova: `scripts/provar-festas.mjs`; as outras provas constroem com `--festas=abertas`.
+
 ## 2. Os ids
 
 - Encomenda: `ER-AAAAMMDD-XXXXXX` (6 de `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, sem 0/O/1/I). Ordena por data e

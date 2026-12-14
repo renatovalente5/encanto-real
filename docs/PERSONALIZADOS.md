@@ -7,7 +7,9 @@ painel) lê e escreve. Onde não disser nada, vale o `docs/ENCOMENDAS.md`.
 
 ## 1. As duas linhas
 
-- **Festas**: tudo o que já havia — peças para alugar no dia da festa ou comprar, cenários, «Monta o teu».
+- **Festas**: tudo o que já havia — peças para alugar no dia da festa ou comprar, cenários, «Monta o teu». Desde 14 dez
+  2026 ainda fechadas (`pagamentos.festas = "brevemente"`, `docs/ENCOMENDAS.md` §1): veem-se, com os preços, mas só se
+  encomendam os Personalizados.
 - **Personalizados**: presentes feitos à medida, SÓ PARA COMPRAR (nunca aluguer, nem datas, nem caução).
 - A linha de uma peça vem da categoria: `categoria: "personalizados"` → Personalizados; as outras → Festas. Uma peça
   personalizada tem `venda` e NÃO tem `aluguer` (o painel e as regras do conteúdo recusam um aluguer nela).

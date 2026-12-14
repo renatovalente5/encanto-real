@@ -23,7 +23,8 @@
  * (§11 do contrato). */
 
 import { json, lerCorpoJson } from './http.js';
-import { lerCatalogo, modoDe, avisoDe, PAUSA_POR_OMISSAO, siteUrl, stockDe } from './catalogo.js';
+import { lerCatalogo, modoDe, avisoDe, PAUSA_POR_OMISSAO, siteUrl, stockDe, festasFechadas, FESTAS_BREVEMENTE, produtosPorId } from './catalogo.js';
+import { pecaDeFesta } from '../../src/scripts/regras.js';
 import { validarPedido, ErroDoPedido, diaValido, diaCurtoPT } from './pedido.js';
 import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, vistaPublica, iguais, RE_ID, RE_CHAVE, agoraISO, hojeLisboa, letraAPagar, primeiraParte } from './encomenda.js';
 import { metodosLigados, telemovelMbway, estadoMbway, MBWAY_SEGUNDOS } from './ifthenpay.js';
@@ -130,6 +131,15 @@ async function checkout(request, env, cors) {
   // em pausa, nada de encomendas novas: a frase é o aviso do dono (o site mostra-o antes, isto é a guarda)
   if (modo === 'pausa') return json({ erro: avisoDe(cat) || PAUSA_POR_OMISSAO, campo: 'pausa' }, 503, cors);
   if (modo !== 'online' || !ligados.length) return json({ erro: DESLIGADOS }, 503, cors);
+  // as festas ainda não (catalogo.js, festasFechadas): só os Personalizados comprados. Conta cada peça que a loja
+  // conhece; uma que já não existe segue para o validarPedido, que diz isso mesmo.
+  if (festasFechadas(cat)) {
+    const porId = produtosPorId(cat);
+    const itens = Array.isArray(corpo.itens) ? corpo.itens : [];
+    if (itens.some((it) => it && typeof it.id === 'string' && pecaDeFesta(it, porId))) {
+      return json({ erro: FESTAS_BREVEMENTE, campo: 'itens' }, 400, cors);
+    }
+  }
 
   const hoje = hojeLisboa();
   // O índice do cliente (a primeira encomenda e os cupões já usados), só quando há cupão.

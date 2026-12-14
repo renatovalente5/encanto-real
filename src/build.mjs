@@ -31,6 +31,10 @@ if (!/^https?:\/\/[^/\s]+(\/[^\s]*)?$/.test(API)) throw new Error(`--api tem de 
 const MODOS_PAGAMENTO = ['desligados', 'online', 'pausa'];
 const FORCAR_PAGAMENTOS = arg('pagamentos', null);
 if (FORCAR_PAGAMENTOS !== null && !MODOS_PAGAMENTO.includes(FORCAR_PAGAMENTOS)) throw new Error(`--pagamentos tem de ser ${MODOS_PAGAMENTO.join(' ou ')}`);
+// As peças de festa (content/site.json → pagamentos.festas = "brevemente": só os Personalizados se encomendam). O
+// --festas=abertas|brevemente só serve às provas, como o --pagamentos.
+const FORCAR_FESTAS = arg('festas', null);
+if (FORCAR_FESTAS !== null && !['abertas', 'brevemente'].includes(FORCAR_FESTAS)) throw new Error('--festas tem de ser abertas ou brevemente');
 const avisosAbrir = new Set();
 
 async function escrever(caminho, conteudo) {
@@ -90,13 +94,18 @@ function catalogoJson(ctx) {
 // O «pagamentos» do content/site.json, com o modo conferido: «online», «pausa» (1 dez 2026: o interruptor do painel, para
 // as férias ou uma avaria — nada de encomendas novas, e o aviso do dono no carrinho e no finalizar) ou «desligados» (a
 // pré-visualização de antes de abrir; e o que não for nenhum, o lado seguro). O aviso: uma linha, até 200 letras.
+// As FESTAS (14 dez 2026, a Elizangela: «Os personalizados… dá pra deixar pra comprar… Só os painéis de festas que ainda
+// não consigo», e «Nem a locação»): `festas: "brevemente"` fecha o aluguer e a compra das peças de festa — as fichas
+// dizem «Brevemente», o carrinho e o finalizar não seguem com elas, e o Worker recusa-as. Sem a chave, abertas.
 function pagamentosDoSite(site) {
   const p = site.pagamentos && typeof site.pagamentos === 'object' && !Array.isArray(site.pagamentos) ? site.pagamentos : {};
   if (p.modo != null && !MODOS_PAGAMENTO.includes(p.modo)) console.log(`aviso: pagamentos.modo «${p.modo}» não existe (content/site.json): ficam desligados`);
+  if (p.festas != null && p.festas !== 'brevemente') console.log(`aviso: pagamentos.festas «${p.festas}» não existe (content/site.json): as festas ficam abertas`);
   const modo = FORCAR_PAGAMENTOS || (p.modo === 'online' || p.modo === 'pausa' ? p.modo : 'desligados');
   const aviso = typeof p.aviso === 'string' ? p.aviso.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-  const { aviso: _fora, ...resto } = p;
-  return { ...resto, modo, ...(aviso ? { aviso } : {}) };
+  const brevemente = FORCAR_FESTAS ? FORCAR_FESTAS === 'brevemente' : p.festas === 'brevemente';
+  const { aviso: _fora, festas: _festas, ...resto } = p;
+  return { ...resto, modo, ...(aviso ? { aviso } : {}), ...(brevemente ? { festas: 'brevemente' } : {}) };
 }
 
 async function main() {
@@ -143,7 +152,7 @@ async function main() {
     if (falta.length || avisosAbrir.size) throw new Error(`a loja não pode abrir assim (content/site.json → "preVisualizacao": false):\n- falta: ${falta.join(', ') || 'nada'}\n- ${[...avisosAbrir].join('\n- ')}`);
   }
   const lembretes = dados.problemas.filter((p) => p.lembrete).length;
-  console.log(`ok: ${n} páginas em ${SAIDA.replace(RAIZ + '/', '')} (base «${BASE}», pagamentos ${ctx.pagamentos.modo}${FORCAR_PAGAMENTOS ? ' à força' : ''}) em ${Date.now() - t0} ms${lembretes ? ` · ${lembretes} lembretes (o que falta para abrir a loja)` : ''}`);
+  console.log(`ok: ${n} páginas em ${SAIDA.replace(RAIZ + '/', '')} (base «${BASE}», pagamentos ${ctx.pagamentos.modo}${FORCAR_PAGAMENTOS ? ' à força' : ''}${ctx.pagamentos.festas === 'brevemente' ? ', festas brevemente' : ''}${FORCAR_FESTAS ? ` (festas ${FORCAR_FESTAS} à força)` : ''}) em ${Date.now() - t0} ms${lembretes ? ` · ${lembretes} lembretes (o que falta para abrir a loja)` : ''}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
