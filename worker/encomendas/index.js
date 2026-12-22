@@ -333,6 +333,8 @@ async function ocupacao(url, env, cors, ctx) {
 // os objectos duráveis (wrangler.toml): as encomendas (ENCOMENDA, Encomenda), a agenda das peças (AGENDA,
 // Agenda) e o travão dos emails (CONTADOR, Contador)
 export { Encomenda, Agenda, Contador } from './objecto.js';
+// O que o painel da R-Digital lê: só totais (resumo.js).
+export { Resumo } from './resumo.js';
 
 const PUBLICAS = ['/checkout', '/encomenda', '/pagar', '/metodos', '/ocupacao'];
 
