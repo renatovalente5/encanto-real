@@ -269,7 +269,7 @@ function subcontratantesHtml() {
 function paginaPrivacidade(ctx) {
   const { site } = ctx.dados;
   const e = site.empresa;
-  const corpo = h`<p class="atualizado">Atualizado a 1 de dezembro de 2026.</p>
+  const corpo = h`<p class="atualizado">Atualizado a 22 de dezembro de 2026.</p>
   <h2>Quem trata os seus dados</h2>
   <p>${e.nome || PC('nome ou firma')}, NIF ${e.nif || PC('NIF')}, ${e.morada || PC('morada')}. Contacto: ${site.email || PC('email')}.</p>
   <h2>Que dados e para quê</h2>
@@ -277,6 +277,7 @@ function paginaPrivacidade(ctx) {
     <li><strong>Encomendas:</strong> nome, email, telemóvel, morada de entrega, NIF (se o der), as peças e as datas. Para cumprir o contrato e passar a fatura (RGPD, art. 6.º, n.º 1, b) e c)).</li>
     <li><strong>Conta:</strong> nome, email e senha (cifrada), e as moradas que guardar. Para manter a conta que pediu (art. 6.º, n.º 1, b)).</li>
     <li><strong>Novidades por email:</strong> só com o seu consentimento, que pode retirar em cada email (art. 6.º, n.º 1, a)).</li>
+    <li><strong>Visitas:</strong> as páginas vistas, contadas no próprio site, sem guardar nada no seu browser nem o endereço IP: só a página, de onde veio a visita (por exemplo, do Google) e o país. Para saber quantas visitas o site tem, por interesse legítimo (art. 6.º, n.º 1, f)).</li>
   </ul>
   <h2>Quanto tempo</h2>
   <p>Encomendas e faturas: 10 anos, por obrigação fiscal. Conta: até a apagar. Novidades: até deixar de as querer.</p>
