@@ -55,7 +55,7 @@ const produtos = [
     resumo: 'Três arcos em degrau, abertos ao centro. Emoldura a mesa do bolo e todas as fotografias.',
     modelo3d: { id: 'arco-triplo' }, cores: CORES_LACADO, cor: 'branco',
     medidas: { l: 140, a: 220, p: 15 }, aluguer: { preco: 45, caucao: 40, stock: 3 }, venda: { preco: 98, prazo: 12 },
-    selo: 'Mais alugado', destaque: true, vista: { az: 32, el: 9 }, fundo: 'rosa',
+    destaque: true, vista: { az: 32, el: 9 }, fundo: 'rosa',
   }),
   p({
     id: 'arco-duplo', nome: 'Arco Duplo', categoria: 'arcos-e-paineis',
@@ -132,7 +132,7 @@ const produtos = [
     modelo3d: { id: 'trio-cilindros' }, cores: CORES_LACADO, cor: 'rosa', trioDeCores: true,
     medidas: { l: 160, a: 90, p: 60 }, conteudo: ['Cilindro Ø 60 × 90 cm', 'Cilindro Ø 50 × 70 cm', 'Cilindro Ø 40 × 50 cm'],
     aluguer: { preco: 40, caucao: 40, stock: 3 }, venda: { preco: 150, prazo: 10 },
-    selo: 'Mais alugado', destaque: true, vista: { az: 18, el: 14 }, fundo: 'rosa',
+    destaque: true, vista: { az: 18, el: 14 }, fundo: 'rosa',
   }),
   p({
     id: 'cilindro-vazado', nome: 'Cilindro Vazado', categoria: 'cilindros-e-mesas',
@@ -255,7 +255,7 @@ const produtos = [
   // ------------------------------------------------------------------ cenários completos
   p({
     id: 'cenario-encanto', nome: 'Cenário Encanto', categoria: 'cenarios',
-    resumo: 'Arco triplo, trio de cilindros e mesa de ripas: o cenário que mais se pede.',
+    resumo: 'Arco triplo, trio de cilindros e mesa de ripas, num só cenário.',
     cena3d: [
       { modelo: 'arco-triplo', opcoes: { cor: 'branco' }, pos: [0, 0, -0.35] },
       { modelo: 'trio-cilindros', opcoes: { cores: ['rosa', 'rosa', 'rosa'] }, pos: [-0.55, 0, 0.35], rot: 0.15 },

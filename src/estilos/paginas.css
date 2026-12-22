@@ -596,6 +596,7 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .texto > * + * { margin-top: 14px; }
 .texto h2 { font: 600 clamp(20px, 2vw, 25px)/1.2 var(--titulos); margin-top: 32px; }
 .texto ul:not([class]), .texto ol:not([class]) { padding-left: 22px; display: grid; gap: 8px; }
+.texto pre { margin: 14px 0 0; padding: 18px; border-radius: 14px; background: var(--azulejo-champanhe); font: inherit; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .texto a:not(.botao) { color: var(--verde); font-weight: 600; }
 .atualizado { color: var(--tinta-2); font-size: 14px; }
 .passos { display: grid; gap: 12px; counter-reset: passo; }

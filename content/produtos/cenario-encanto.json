@@ -28,7 +28,7 @@
   "id": "cenario-encanto",
   "nome": "Cenário Encanto",
   "categoria": "cenarios",
-  "resumo": "Arco triplo, trio de cilindros e mesa de ripas: o cenário que mais se pede.",
+  "resumo": "Arco triplo, trio de cilindros e mesa de ripas, num só cenário.",
   "cena3d": [
     {
       "modelo": "arco-triplo",

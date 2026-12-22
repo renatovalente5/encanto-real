@@ -53,7 +53,7 @@ function barraDaLoja(ctx, { categoria }) {
     <div class="filtros__grupo filtros__ordem">
       <label for="ordenar">Ordenar</label>
       <select id="ordenar" data-ordenar>
-        <option value="pedidos">Mais pedidos</option>
+        <option value="pedidos">Em destaque</option>
         <option value="preco-asc">Preço: mais baixo</option>
         <option value="preco-desc">Preço: mais alto</option>
         <option value="nome">Nome</option>

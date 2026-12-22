@@ -222,7 +222,7 @@ function ocasioes(ctx) {
 // `proposta`: as três propostas da capa ficam em /propostas/a|b|c/, fora do Google (repetem o início).
 export function paginaInicio(ctx, variante = 'a', { proposta = false } = {}) {
   const { produtos, categorias: cats } = ctx.dados;
-  const maisAlugados = produtos.filter((p) => p.destaque && p.categoria !== 'cenarios' && nasFestas(p));
+  const emDestaque = produtos.filter((p) => p.destaque && p.categoria !== 'cenarios' && nasFestas(p));
   const cenarios = produtos.filter((p) => p.categoria === 'cenarios');
   const capa = { a: capaMontra, b: capaVeludo, c: capaPalco }[variante](ctx);
   // a segunda linha da loja logo a seguir à capa (que é a das festas): os presentes feitos à medida
@@ -230,7 +230,7 @@ export function paginaInicio(ctx, variante = 'a', { proposta = false } = {}) {
   const presentes = pers ? pecasPersonalizadas(produtos).slice(0, 8) : [];
   const corpo = h`${capa}
 ${presentes.length ? fila(ctx, { id: 't-personalizados', titulo: pers.nome, frase: pers.frase, mais: ['Ver todos', '/personalizados/'], produtos: presentes, linha: PERSONALIZADOS, classe: 'seccao--personalizados' }) : ''}
-${fila(ctx, { id: 't-mais', titulo: 'Os mais pedidos', mais: ['Ver tudo', '/loja/'], produtos: maisAlugados })}
+${fila(ctx, { id: 't-mais', titulo: 'Peças em destaque', mais: ['Ver tudo', '/loja/'], produtos: emDestaque })}
 ${categorias(ctx)}
 ${montaTeu(ctx)}
 ${fila(ctx, { id: 't-cenarios', titulo: 'Cenários completos', frase: 'Peças que já combinam, num só aluguer e mais em conta.', mais: ['Todos os cenários', '/loja/cenarios/'], produtos: cenarios })}

@@ -5,7 +5,7 @@ import { icone } from './icones.mjs';
 import { u, pagina, cartao, imgProduto, imgCena, fundoDe, ogDaFotografia } from './base.mjs';
 import { grafo, ldArtigo, ldMigalhas, dataGit } from '../lib/seo.mjs';
 import { euros, DESCONTO_SEMANA, correioLigado } from '../scripts/regras.js';
-import { ralHtml, livroReclamacoes, destinatarios, destinatariosHtml, esc as escLegal, DIREITOS, CNPD_URL, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, GARANTIA_BENS, telefoneHtml, tipoDeLinha } from '../../legal-comum/index.mjs';
+import { ralHtml, livroReclamacoes, destinatarios, destinatariosHtml, esc as escLegal, DIREITOS, CNPD_URL, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, formularioLivreResolucao, GARANTIA_BENS, telefoneHtml, tipoDeLinha } from '../../legal-comum/index.mjs';
 
 /* O telefone da loja (Loja › Contactos no painel), com a nota do custo da chamada logo a seguir (DL 59/2021). Só um
    número português que se sabe de que rede é (2…, 9…, 800…): sem a nota, não se mostra. */
@@ -150,7 +150,7 @@ function paginaEntregas(ctx) {
 }
 
 const PERGUNTAS = [
-  ['Com quanta antecedência devo reservar?', 'Pode reservar até 3 dias antes da festa. Para sábados de maio a outubro e de dezembro, reserve com algumas semanas: são os dias mais pedidos.'],
+  ['Com quanta antecedência devo reservar?', 'Pode reservar até 3 dias antes da festa. Para sábados de maio a outubro e de dezembro, reserve com algumas semanas.'],
   ['Como sei se uma peça está livre no meu dia?', 'Escolha a data da festa no topo da loja: os cartões mostram «Livre» ou «Esgotado», e pode ver só o que está livre.'],
   ['As peças cabem no meu carro?', 'Cilindros, mesas e figuras cabem num carro normal. Os arcos e os painéis grandes têm mais de 1,80 m: para esses, escolha a entrega.'],
   ['Montam o cenário no local?', `Sim. Escolha «Entrega, montagem e recolha» no fim da encomenda (mais ${'20 €'}).`],
@@ -226,7 +226,11 @@ function paginaTermos(ctx) {
   const { site, entregas } = ctx.dados;
   const e = site.empresa;
   const a = entregas.aluguer;
-  const corpo = h`<p class="atualizado">Atualizado a 1 de dezembro de 2026.</p>
+  // o formulário de livre resolução (DL 24/2014, anexo, parte B) com os dados da loja; sem eles, o modelo por preencher
+  const formulario = e.nome && e.morada && site.email
+    ? formularioLivreResolucao({ nome: e.nome, morada: [e.morada, [e.codigoPostal, e.localidade].filter(Boolean).join(' ')].filter(Boolean).join(', '), email: site.email })
+    : FORMULARIO_LIVRE_RESOLUCAO;
+  const corpo = h`<p class="atualizado">Atualizado a 22 de dezembro de 2026.</p>
   <h2>1. Quem vende e aluga</h2>
   <p>${e.nome || PC('nome ou firma')}, NIF ${e.nif || PC('NIF')}, com sede em ${e.morada || PC('morada')}, ${e.codigoPostal ? `${e.codigoPostal} ` : ''}${e.localidade}.${registoDaSociedade(e)} Email: ${site.email || PC('email')}.${telefoneDaLoja(site) ? h` Telefone: ${telefoneDaLoja(site)}.` : ''}</p>
   <h2>2. Preços e pagamento</h2>
@@ -235,10 +239,12 @@ function paginaTermos(ctx) {
   <p>Escolhe as peças, a data (nos alugueres) e a entrega, revê o resumo e carrega em «Pagar». A encomenda fica feita quando o pagamento (ou o sinal) é aceite, e enviamos a confirmação por email. Pode corrigir os dados até carregar em «Pagar».</p>
   <h2>4. Aluguer</h2>
   <p>O aluguer é para o dia da festa: as peças levantam-se (ou entregamos) na véspera e devolvem-se no dia seguinte. Pode pagar tudo ao reservar ou, com a festa a mais de ${a.restoDiasAntes} dias, só o sinal: ${a.sinal} % do aluguer, sem a entrega nem a caução. O resto (os outros ${100 - a.sinal} % e a entrega) paga-se no site até ${a.restoDiasAntes} dias antes da festa, pela ligação que enviamos por email; se não for pago nesse prazo, a reserva pode ser anulada.</p>
-  <p>A caução paga-se à parte, quando as peças são entregues ou levantadas, e é devolvida na recolha; os danos para além do uso normal descontam-se da caução pelo valor da reparação, e cada dia de atraso custa ${euros(a.atrasoPorDia)}. Desistência: reembolso total até ${a.cancelamento.total} dias antes, 50 % até ${a.cancelamento.metade} dias antes; uma mudança de data é grátis, se houver disponibilidade. ${PC('se o aluguer para uma data certa tem ou não direito de livre resolução (DL 24/2014, art. 17.º, n.º 1, alínea l)) — confirmar com um advogado')}</p>
+  <p>A caução paga-se à parte, quando as peças são entregues ou levantadas, e é devolvida na recolha; os danos para além do uso normal descontam-se da caução pelo valor da reparação, e cada dia de atraso custa ${euros(a.atrasoPorDia)}. Desistência: reembolso total até ${a.cancelamento.total} dias antes, 50 % até ${a.cancelamento.metade} dias antes; uma mudança de data é grátis, se houver disponibilidade.</p>
   <h2>5. Compra</h2>
   <p>As peças compradas fazem-se por encomenda, no prazo indicado em cada ficha. ${LIVRE_RESOLUCAO}</p>
   <p>${SEM_LIVRE_RESOLUCAO_PERSONALIZADO}</p>
+  <p>Para desistir, pode usar este formulário:</p>
+  <pre>${formulario}</pre>
   <p>${GARANTIA_BENS}</p>
   <h2>6. Reclamações</h2>
   <p>Pode reclamar por email, no <a href="https://www.livroreclamacoes.pt/inicio" rel="noopener">Livro de Reclamações Eletrónico</a> ou junto de um centro de arbitragem (ver <a href="${u(ctx, '/ajuda/litigios/')}">Resolução de litígios</a>).</p>
