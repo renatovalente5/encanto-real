@@ -225,7 +225,8 @@ export function metadadosDe(enc) {
   // o limite do KV é em BYTES: um nome com acentos, noutra escrita ou com emojis ocupa mais do que os
   // caracteres que tem (a 1 018 bytes, uma encomenda ficava por gravar)
   const bytes = (x) => new TextEncoder().encode(JSON.stringify(x)).length;
-  const linhas = (enc.linhas || []).map((x) => [corte(x.nome, 50), x.qtd, x.modo === 'aluguer' ? 'a' : 'c']);
+  // a peça e a cor no fim, para o painel mostrar a imagem de cada linha (as gravadas até 25 dez 2026 não as têm)
+  const linhas = (enc.linhas || []).map((x) => [corte(x.nome, 50), x.qtd, x.modo === 'aluguer' ? 'a' : 'c', x.id || null, ...(x.cor ? [x.cor] : [])]);
   let m = { ...base, linhas };
   while (bytes(m) > 1000 && linhas.length) {
     linhas.pop();
@@ -318,7 +319,7 @@ export function resumoDeMetadados(nome, m) {
     entrega: m.entrega || null,
     criada_em: m.criada_em,
     actualizada_em: m.actualizada_em,
-    linhas: (m.linhas || []).map(([n, qtd, modo]) => ({ nome: n, qtd, modo: modo === 'a' ? 'aluguer' : 'compra' })),
+    linhas: (m.linhas || []).map(([n, qtd, modo, idPeca, cor]) => ({ nome: n, qtd, modo: modo === 'a' ? 'aluguer' : 'compra', id: idPeca || null, cor: cor || null })),
     falta_cents: m.falta_cents || 0,
     ate: m.ate || null,
   };

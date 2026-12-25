@@ -4,7 +4,7 @@ import { test, afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../index.js';
 import { ULTIMA_PERGUNTA, varrer } from '../pagamento.js';
-import { razaoParaNao, TRANSICOES_PAINEL, ESTADOS } from '../encomenda.js';
+import { razaoParaNao, TRANSICOES_PAINEL, ESTADOS, metadadosDe, resumoDeMetadados } from '../encomenda.js';
 import { chaveDoIndice } from '../clientes.js';
 import { lerOcupacao } from '../agenda.js';
 import {
@@ -69,7 +69,7 @@ test('a lista: as mais recentes primeiro, com o resumo do contrato (sem o email)
   const festa = festaLonge();
   assert.deepEqual({ ...resumo, criada_em: 'x', actualizada_em: 'x' }, {
     encomenda: b.json.encomenda, estado: 'pendente', total_cents: 6000, agora_cents: 2250, cliente: { nome: 'Maria Conceição', telefone: '922222222' },
-    festa, entrega: 'entrega', criada_em: 'x', actualizada_em: 'x', linhas: [{ nome: 'Arco Triplo Real', qtd: 1, modo: 'aluguer' }], falta_cents: 6000, ate: somar(festa, -7),
+    festa, entrega: 'entrega', criada_em: 'x', actualizada_em: 'x', linhas: [{ nome: 'Arco Triplo Real', qtd: 1, modo: 'aluguer', id: 'arco-triplo-real', cor: 'branco' }], falta_cents: 6000, ate: somar(festa, -7),
   });
   assert.equal(JSON.stringify(lista.json).includes('@exemplo.pt'), false, 'o resumo não leva o email');
   const porNome = await pedir(worker, env, 'GET', '/painel/encomendas?q=conceicao', { cabecalhos: bearer() });
@@ -86,6 +86,22 @@ test('a lista: as mais recentes primeiro, com o resumo do contrato (sem o email)
   assert.equal((await pedir(worker, env, 'GET', '/painel/encomendas?estado=paga', { cabecalhos: bearer() })).json.total, 0);
   assert.equal((await pedir(worker, env, 'GET', '/painel/encomendas?estado=pendente', { cabecalhos: bearer() })).json.total, 2);
   assert.equal((await pedir(worker, env, 'GET', '/painel/encomendas?pagina=2', { cabecalhos: bearer() })).json.encomendas.length, 0);
+});
+
+test('a peça e a cor de cada linha vão no resumo da lista; uma encomenda gravada antes disso continua a ler-se', () => {
+  const base = { encomenda: 'ER-20270101-ABC234', estado: 'paga', cliente: { nome: 'Ana', telefone: '912345678', email: 'ana@exemplo.pt' }, partes: {}, criada_em: 'x', actualizada_em: 'x' };
+  const enc = { ...base, linhas: [
+    { id: 'arco-triplo-real', nome: 'Arco Triplo Real', qtd: 1, modo: 'aluguer', cor: 'rosa' },
+    { id: 'casinha-com-flores', nome: 'Casinha com Flores', qtd: 2, modo: 'compra', cor: null },
+  ] };
+  const m = metadadosDe(enc);
+  assert.deepEqual(m.linhas, [['Arco Triplo Real', 1, 'a', 'arco-triplo-real', 'rosa'], ['Casinha com Flores', 2, 'c', 'casinha-com-flores']], 'sem cor, sem lugar gasto');
+  assert.deepEqual(resumoDeMetadados(`order:${enc.encomenda}`, m).linhas, [
+    { nome: 'Arco Triplo Real', qtd: 1, modo: 'aluguer', id: 'arco-triplo-real', cor: 'rosa' },
+    { nome: 'Casinha com Flores', qtd: 2, modo: 'compra', id: 'casinha-com-flores', cor: null },
+  ]);
+  const antiga = { ...m, linhas: [['Arco Triplo Real', 1, 'a']] };
+  assert.deepEqual(resumoDeMetadados(`order:${enc.encomenda}`, antiga).linhas, [{ nome: 'Arco Triplo Real', qtd: 1, modo: 'aluguer', id: null, cor: null }]);
 });
 
 test('a ficha do painel traz a encomenda inteira; um id que não existe, 404; outro método, 405', async () => {

@@ -240,7 +240,9 @@ chave errada).
 
 - `GET /painel/encomendas?estado=&desde=&ate=&q=&pagina=` → `{ encomendas: [resumo], pagina, paginas, total }`
   (resumo: `encomenda, estado, total_cents, agora_cents, cliente: { nome, telefone }, festa, entrega, criada_em,
-  actualizada_em, linhas: [{ nome, qtd, modo }], linhas_a_mais, falta_cents, ate`), as mais recentes primeiro.
+  actualizada_em, linhas: [{ nome, qtd, modo, id, cor }], linhas_a_mais, falta_cents, ate`), as mais recentes primeiro.
+  O `id` e a `cor` de cada linha são os da peça, para o painel mostrar a imagem dela (null nas encomendas gravadas até
+  25 dez 2026, até à próxima mudança).
 - `GET /painel/encomendas/<id>` → a encomenda inteira.
 - `POST /painel/encomendas/<id>/estado` `{ estado, nota?, por, avisar? }` → a encomenda (409 nas transições
   proibidas e quando mudou entretanto). Manda o email que a transição pede (§10).

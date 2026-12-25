@@ -56,7 +56,7 @@ test('a encomenda com sinal: a resposta do contrato, a forma no KV (as partes S 
   const m = env.ORDERS.dados.get(`order:${id}`).metadata;
   assert.deepEqual({ ...m, criada_em: 'x', actualizada_em: 'x', prazo: 'p' }, {
     estado: 'pendente', entrega: 'entrega', total_cents: 6000, agora_cents: 2250, falta_cents: 6000, criada_em: 'x', actualizada_em: 'x',
-    nome: 'Ana Maria Silva', telefone: '912345678', email: 'ana@exemplo.pt', festa, ate: somar(festa, -7), prazo: 'p', linhas: [['Arco Triplo Real', 1, 'a']],
+    nome: 'Ana Maria Silva', telefone: '912345678', email: 'ana@exemplo.pt', festa, ate: somar(festa, -7), prazo: 'p', linhas: [['Arco Triplo Real', 1, 'a', 'arco-triplo-real', 'branco']],
   });
   assert.equal(m.prazo, enc.partes.S.prazo);
   // a reserva das peças, segura até ao prazo do pagamento (e a margem da varredura)
