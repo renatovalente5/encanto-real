@@ -85,11 +85,14 @@ export function precoUnitario(prod, modo, { tamanho, texto } = {}) {
 
 export function caucaoUnitaria(prod) { return prod.aluguer?.caucao || 0; }
 
-// o «desde» de um cartão
+// o «desde» de um cartão (null se a peça não se aluga, ou não se vende: os tamanhos guardam os dois preços, também o do
+// que está desligado no painel)
 export function precoDesde(prod, modo) {
+  const doModo = modo === 'aluguer' ? prod.aluguer : prod.venda;
+  if (!doModo) return null;
   const lista = prod.tamanhos?.length
     ? prod.tamanhos.map((t) => (modo === 'aluguer' ? t.aluguer : t.venda)).filter((x) => x != null)
-    : [modo === 'aluguer' ? prod.aluguer?.preco : prod.venda?.preco].filter((x) => x != null);
+    : [doModo.preco].filter((x) => x != null);
   return lista.length ? Math.min(...lista) : null;
 }
 

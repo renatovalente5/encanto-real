@@ -16,7 +16,10 @@
 //   preço do dono (a ficha e as entregas dizem-no); um aluguer escrito num (aviso, e não chega ao catálogo); um campo a
 //   mais estragado (fica fora); «A frase», um campo a mais e a ocasião «Casa e família» (botão e rodapé); sem nenhum,
 //   a página diz que estão a chegar (com o WhatsApp) e o início não tem o bloco; e as regras do conteúdo, uma a uma.
-// As peças do site em que as provas se apoiam publicam-se na cópia, seja qual for o «Publicado no site» de hoje.
+// - uma peça com tamanhos que deixou de se vender publica-se, sem o preço de compra;
+// - um nome comprido (60 letras, o que o painel deixa) publica-se: o título para o Google fica só com o nome.
+// AS PROVAS NÃO DEPENDEM DO QUE A DONA TEM HOJE NO SITE (o que ela grava no painel não pode parar a publicação): as peças em
+// que se apoiam publicam-se na cópia, acabadas e com os preços das provas; as ocasiões e o WhatsApp também são os daqui.
 // Com PLAYWRIGHT=<pasta do playwright>, abre a ficha da peça nova no Chromium e no WebKit e junta-a ao carrinho.
 import { cp, mkdir, readFile, writeFile, symlink, rm, readdir } from 'node:fs/promises';
 import { euros } from '../src/scripts/regras.js';
@@ -69,14 +72,23 @@ await gravarJ('content/produtos/mesa-teste.json', {
   aluguer: { preco: 25, caucao: 20, stock: 2 }, venda: { preco: 120, prazo: 10 },
   fundo: 'areia', fotos: ['mesa-teste-1', 'mesa-teste-2'], ordem: 0,
 });
+// uma com o nome mais comprido que o painel deixa
+const NOME_COMPRIDO = 'Arco em Degrau com Colunas, Grinalda de Flores e Luzes Leds';
+await gravarJ('content/produtos/arco-comprido.json', {
+  nome: NOME_COMPRIDO, resumo: 'Um arco com um nome comprido, criado no painel.', categoria: 'arcos-e-paineis', ocasioes: ['batizado'], material: 'MDF lacado',
+  aluguer: { preco: 45, caucao: 30, stock: 1 }, venda: { preco: 160, prazo: 10 }, fundo: 'rosa', fotos: ['arco-de-aluguer-1'],
+});
 // uma peça nova só de aluguer, com as medidas sem a profundidade
 await gravarJ('content/produtos/arco-de-aluguer.json', {
   nome: 'Arco de Aluguer', resumo: 'Um arco que só se aluga, criado no painel com uma fotografia.', categoria: 'arcos-e-paineis',
   ocasioes: ['batizado'], material: 'MDF lacado', medidas: { l: 120, a: 200 },
   aluguer: { preco: 33, caucao: 30, stock: 1 }, fundo: 'rosa', fotos: ['arco-de-aluguer-1'],
 });
-// as peças em que as provas se apoiam publicam-se na cópia
-const publicar = async (id, mais = {}) => gravarJ(`content/produtos/${id}.json`, { ...(await lerJ(`content/produtos/${id}.json`)), publicado: true, ...mais });
+// as peças em que as provas se apoiam publicam-se na cópia, acabadas (fora do site, a dona pode tê-las sem nome, frase ou preço)
+const publicar = async (id, mais = {}) => {
+  const p = await lerJ(`content/produtos/${id}.json`);
+  await gravarJ(`content/produtos/${id}.json`, { ...p, nome: p.nome || id, resumo: p.resumo || `A peça ${id}, nas provas.`, aluguer: { preco: 30, caucao: 0, stock: 1 }, venda: null, publicado: true, ...mais });
+};
 // uma peça escondida que um cenário usa
 const mesa = await lerJ('content/produtos/mesa-ripas.json');
 await gravarJ('content/produtos/mesa-ripas.json', { ...mesa, publicado: false });
@@ -85,10 +97,23 @@ await publicar('cenario-encanto');
 await publicar('arco-simples', { fotos: ['nao-existe'] });
 // uma peça com 3D e uma fotografia verdadeira
 await publicar('arco-triplo-real', { fotos: ['arco-na-festa'] });
-// um cenário com um selo «Poupa …» que já não bate com os preços
-await publicar('cenario-jardim', { selo: 'Poupa 99 €' });
-// o telefone da loja
-await gravarJ('content/site.json', { ...(await lerJ('content/site.json')), telefone: '253 000 000' });
+// um cenário com um selo «Poupa …» que já não bate com os preços: cada peça dele a 40 €, e o cenário por menos 10 € do que todas
+const doJardim = (await lerJ('content/produtos/cenario-jardim.json')).componentes.map((c) => c.id);
+for (const id of new Set(doJardim)) {
+  const p = await lerJ(`content/produtos/${id}.json`);
+  await gravarJ(`content/produtos/${id}.json`, { ...p, aluguer: { preco: 40, caucao: 0, stock: 1 }, ...(p.tamanhos ? { tamanhos: p.tamanhos.map((t) => ({ ...t, aluguer: 40 })) } : {}) });
+}
+// uma peça com tamanhos que deixou de se vender (os tamanhos ficam com o preço de compra: volta quando a dona a ligar outra vez)
+await publicar('painel-redondo', { aluguer: { preco: 40, caucao: 0, stock: 1 }, venda: null });
+await publicar('cenario-jardim', { selo: 'Poupa 99 €', aluguer: { preco: doJardim.length * 40 - 10, caucao: 0, stock: 1 } });
+// o telefone e o WhatsApp da loja
+await gravarJ('content/site.json', { ...(await lerJ('content/site.json')), telefone: '253 000 000', whatsapp: '351912000000' });
+// as ocasiões dos Personalizados que as peças daqui têm (a dona tira e junta as dela no painel)
+const cats0 = await lerJ('content/categorias.json');
+const dosPersonalizados = cats0.find((c) => c.id === 'personalizados');
+dosPersonalizados.temas = [...(dosPersonalizados.temas || [])];
+for (const [id, nome] of [['natal', 'Natal'], ['bebe', 'Bebé'], ['casa', 'Casa e família']]) if (!dosPersonalizados.temas.some((t) => t.id === id)) dosPersonalizados.temas.push({ id, nome });
+await gravarJ('content/categorias.json', cats0);
 // os Personalizados: o correio com preço; uma peça com um campo a mais estragado; uma sem fotografia (com um modelo 3D,
 // que nos Personalizados não conta); uma com a frase, a data, a ocasião «Casa e família», um aluguer escrito à mão e um
 // modelo 3D (fica com a fotografia, sem 3D e sem aluguer)
@@ -134,19 +159,24 @@ prova(existsSync(S('assets/fotos/miniatura-mesa-teste-1.webp')) && existsSync(S(
 const ids = [...(await ler('loja/cilindros-e-mesas/index.html')).matchAll(/data-produto="([^"]+)"/g)].map((m) => m[1]);
 prova(ids[0] === 'mesa-teste', `a ordem do painel manda (primeira: ${ids[0]})`);
 
+// o nome comprido
+prova((await ler('loja/arco-comprido/index.html')).includes(`<title>${NOME_COMPRIDO} | Encanto Real</title>`), 'com um nome comprido, o título para o Google é só o nome');
+
 // a peça só de aluguer
 const aluga = await ler('loja/arco-de-aluguer/index.html');
 prova(aluga.includes('<h1 class="ficha__titulo">Arco de Aluguer</h1>'), 'a peça só de aluguer tem página');
 const ldAluga = [...aluga.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => { const j = JSON.parse(m[1]); return j['@graph'] || [j]; });
 prova(!ldAluga.some((n) => n['@type'] === 'Product') && ldAluga.some((n) => n['@type'] === 'BreadcrumbList'), 'a peça só de aluguer não tem Product (só as migalhas)');
 prova(aluga.includes('120 × 200 cm (largura × altura)') && !aluga.includes('undefined'), 'as medidas sem a profundidade');
+const redondo = await ler('loja/painel-redondo/index.html');
+prova(redondo.includes('40 €') && !/"@type":"Product"/.test(redondo) && (await lerJ('content/produtos/painel-redondo.json')).tamanhos.some((x) => x.venda != null), 'uma peça com tamanhos que deixou de se vender: também sem Product (o preço de compra dos tamanhos não conta)');
 const pAluga = cat.produtos.find((p) => p.id === 'arco-de-aluguer');
 prova(pAluga && !pAluga.venda && /\/evento$/.test(pAluga.precoTexto), `a peça só de aluguer está no catálogo com o preço por evento (${pAluga?.precoTexto})`);
 
 // o selo «Poupa …» de um cenário
 const jardim = cat.produtos.find((p) => p.id === 'cenario-jardim');
 const seloCerto = jardim ? `Poupa ${euros(jardim.poupanca)}` : '?';
-prova(jardim?.poupanca > 0 && jardim.selo === seloCerto, `o selo do cenário faz a conta (${jardim?.selo}; a poupança é ${seloCerto})`);
+prova(jardim?.poupanca === 10 && jardim.selo === seloCerto, `o selo do cenário faz a conta (${jardim?.selo}; a poupança é ${seloCerto})`);
 prova((await ler('loja/cenario-jardim/index.html')).includes(seloCerto) && !(await ler('loja/cenario-jardim/index.html')).includes('Poupa 99'), 'a ficha do cenário mostra a poupança verdadeira');
 prova(!(await ler('loja/cenarios/index.html')).includes('Poupa 99'), 'e o cartão do cenário também');
 

@@ -30,11 +30,13 @@ export const CATEGORIAS = {
 
 /* Os títulos das peças que o nome não diz bem. As outras: «Nome para alugar ou comprar», «Nome para alugar» ou, nas
    que só se vendem e levam o que quem compra escreve, «Nome com nome» («Enfeite Meu Primeiro Natal com nome»: é o que
-   se procura, e não depende do género da peça; com outro rótulo, «com frase»). */
+   se procura, e não depende do género da peça; com outro rótulo, «com frase»). Com um nome comprido (o painel deixa até
+   60 letras), o que não cabe em 60 cai: fica «Nome para alugar», ou só o nome. */
 const PECAS = {
   'nome-personalizado': 'Nome em MDF personalizado para festas',
   'casinha-com-flores': 'Casinha com flores e frase personalizada',
 };
+const TITULO_MAX = 60;
 
 export function resumir(texto, max = 160) {
   const t = String(texto ?? '').replace(/\s+/g, ' ').trim();
@@ -68,8 +70,9 @@ export function descricaoDaCategoria(cat, produtosDela = []) {
 export function tituloDaPeca(prod) {
   if (PECAS[prod.id]) return PECAS[prod.id];
   const aluga = podeAlugar(prod), vende = podeComprar(prod);
-  if (aluga) return `${prod.nome} para alugar${vende ? ' ou comprar' : ''}`;
-  if (prod.personalizavel && !/nome|personaliz/i.test(prod.nome)) return `${prod.nome} com ${String(prod.personalizavel.rotulo || 'O nome').trim().replace(/^(o|a|os|as)\s+/i, '').toLowerCase()}`;
+  const oQueCabe = (...titulos) => titulos.find((t) => t && t.length <= TITULO_MAX) ?? prod.nome;
+  if (aluga) return oQueCabe(vende && `${prod.nome} para alugar ou comprar`, `${prod.nome} para alugar`);
+  if (prod.personalizavel && !/nome|personaliz/i.test(prod.nome)) return oQueCabe(`${prod.nome} com ${String(prod.personalizavel.rotulo || 'O nome').trim().replace(/^(o|a|os|as)\s+/i, '').toLowerCase()}`);
   return prod.nome;
 }
 
