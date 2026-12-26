@@ -272,6 +272,8 @@ select.campo, .filtros__ordem select { appearance: none; background: var(--branc
 .barra-compra__texto strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barra-compra__texto span { font-size: 14px; color: var(--tinta-2); }
 @keyframes sobe-barra { from { translate: 0 100%; } }
+.barra-compra { transition: translate .25s var(--suave); }
+.assinatura-rd-vista .barra-compra { translate: 0 110%; } /* no fim da página, sai de cima do rodapé */
 
 /* --------------------------------------------------------------------------------------- calendário */
 .calendario { margin: auto; width: min(420px, calc(100% - 24px)); border-radius: var(--raio-g); background: var(--marfim); box-shadow: var(--sombra-forte); }

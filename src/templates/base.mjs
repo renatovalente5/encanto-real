@@ -7,6 +7,7 @@ import { ACABAMENTOS } from '../3d/acabamentos.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { partilhaFicheiro } from '../lib/seo.mjs';
+import { assinatura } from '../assinatura-r-digital.mjs';
 
 export const u = (ctx, caminho) => `${ctx.base}${caminho}`;
 export const ano = () => new Date().getFullYear();
@@ -217,6 +218,7 @@ export function rodape(ctx) {
       <li><a class="lr-discreto" href="https://www.livroreclamacoes.pt/inicio" rel="noopener">${icone('livro')}Livro de Reclamações</a></li>
     </ul>
   </div>
+  ${raw(assinatura({ tom: 'escuro' }))}
 </footer>`;
 }
 

@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { INDEXNOW } from '../src/lib/seo.mjs';
 import { REENCAMINHAMENTOS } from '../src/templates/loja.mjs';
 import { euros, precoDesde } from '../src/scripts/regras.js';
+import { conferirAssinatura } from '../src/assinatura-r-digital.mjs';
 
 const RAIZ = resolve(fileURLToPath(import.meta.url), '../..');
 const SITE = resolve(RAIZ, process.argv.slice(2).find((a) => !a.startsWith('--')) || '_site');
@@ -97,6 +98,7 @@ let n = 0;
 for await (const f of paginasHtml(SITE)) {
   const s = await readFile(f, 'utf8');
   const caminho = '/' + f.slice(SITE.length + 1).replace(/index\.html$/, '');
+  for (const e of conferirAssinatura(s)) falha(`${caminho}: ${e}`);
   const titulo = um(s, /<title>([^<]*)<\/title>/g).map(dec);
   const descricao = um(s, /<meta name="description" content="([^"]*)"/g).map(dec);
   const robots = um(s, /<meta name="robots" content="([^"]*)"/g)[0] || '';
