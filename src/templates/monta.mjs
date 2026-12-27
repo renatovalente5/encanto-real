@@ -97,7 +97,7 @@ export function gerarMonta(ctx) {
       <div class="monta__cor" data-cor-de="mesa">${amostras(ctx, 'mesa', 'mesa-ripas', 'branco')}</div>
       ${grupoEscolha(ctx, { grupo: 'detalhes', titulo: 'Os detalhes', n: 4, lista: ESC.detalhes, atual: [], tipo: 'checkbox' })}
       <div class="monta__total" data-monta-total>
-        <div class="monta__soma"><span data-monta-pecas>4 peças</span><strong data-monta-preco>—</strong><small>aluguer por evento · caução de <span data-monta-caucao>—</span>, paga na entrega</small></div>
+        <div class="monta__soma"><span data-monta-pecas>4 peças</span><strong data-monta-preco>—</strong><small>aluguer por evento${festasBrevemente(ctx) ? '' : h` · caução de <span data-monta-caucao>—</span>, paga na entrega`}</small></div>
         ${ctx.pagamentos?.festas === 'brevemente'
     // as festas ainda não (content/site.json → pagamentos.festas): monta-se e vê-se em 3D, mas não se reserva
     ? h`<div class="aviso-pausa aviso-brevemente" data-aviso-brevemente>${icone('info')}<p><strong>Brevemente.</strong> Vai poder reservar o seu cenário aqui no site.</p></div>`

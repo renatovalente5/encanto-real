@@ -119,7 +119,9 @@ async function atualizar({ amostras = false, semVisor = false } = {}) {
   const esgotadas = festa && ocupacaoConhecida() ? venda.filter((p) => disponiveisAgora(cat.porId[p.produto], festa) <= 0).map((p) => cat.porId[p.produto].nome) : [];
   raiz.querySelector('[data-monta-pecas]').textContent = `${venda.length} ${venda.length === 1 ? 'peça' : 'peças'}${esgotadas.length ? ` · esgotado a ${dataCurta(festa)}: ${esgotadas.join(', ')}` : ''}`;
   raiz.querySelector('[data-monta-preco]').textContent = venda.length ? euros(total) : '—';
-  raiz.querySelector('[data-monta-caucao]').textContent = euros(caucao);
+  // com as festas ainda fechadas não se diz a caução: as condições do aluguer só ficam escritas quando abrirem
+  const daCaucao = raiz.querySelector('[data-monta-caucao]');
+  if (daCaucao) daCaucao.textContent = euros(caucao);
   const dataTexto = raiz.querySelector('[data-data-texto]'); // sem ela com as festas ainda fechadas («Brevemente»)
   if (dataTexto) dataTexto.textContent = festa ? dataCurta(festa) : 'Escolher';
   // fragmento para partilhar
