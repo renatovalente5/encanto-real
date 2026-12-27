@@ -243,7 +243,7 @@ ${presentes.length ? fila(ctx, { id: 't-personalizados', titulo: pers.nome, fras
 ${fila(ctx, { id: 't-mais', titulo: 'Peças em destaque', mais: ['Ver tudo', '/loja/'], produtos: emDestaque })}
 ${categorias(ctx)}
 ${montaTeu(ctx)}
-${fila(ctx, { id: 't-cenarios', titulo: 'Cenários completos', frase: 'Peças que já combinam, num só aluguer e mais em conta.', mais: ['Todos os cenários', '/loja/cenarios/'], produtos: cenarios })}
+${fila(ctx, { id: 't-cenarios', titulo: 'Cenários completos', frase: 'Peças que já combinam, num só aluguer.', mais: ['Todos os cenários', '/loja/cenarios/'], produtos: cenarios })}
 ${ocasioes(ctx)}`;
   const { site, entregas } = ctx.dados;
   return pagina(ctx, {

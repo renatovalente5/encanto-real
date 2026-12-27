@@ -16,6 +16,8 @@ import { join } from 'node:path';
 // ------------------------------------------------------------------------------------------- a loja das festas
 function barraDaLoja(ctx, { categoria }) {
   const { ocasioes } = ctx.dados;
+  // com as festas ainda fechadas não há data para escolher nem «o que está livre» (como na ficha e no «Monta»)
+  const comData = !festasBrevemente(ctx);
   const categorias = categoriasDasFestas(ctx.dados.categorias);
   const cores = ['branco', 'marfim', 'rosa', 'lilas', 'azul', 'salvia', 'verde', 'dourado', 'madeira'];
   return h`<div class="loja__barra" data-loja-barra>
@@ -26,12 +28,12 @@ function barraDaLoja(ctx, { categoria }) {
     </ul>
   </nav>
   <div class="festa-barra">
-    <div class="festa-barra__data">
+    ${comData ? h`<div class="festa-barra__data">
       <button type="button" class="campo-data" data-abrir-calendario="loja" aria-haspopup="dialog">
         ${icone('calendario')}<span><small>Data da festa</small><strong data-data-texto>Escolher</strong></span>
       </button>
       <label class="interruptor" data-so-livres hidden><input type="checkbox" checked data-filtro-livres><span>Só o que está livre</span></label>
-    </div>
+    </div>` : ''}
     <div class="modos modos--compacto" role="radiogroup" aria-label="Ver preços de">
       <label class="modo"><input type="radio" name="modo-loja" value="aluguer" checked><span>Alugar</span></label>
       <label class="modo"><input type="radio" name="modo-loja" value="compra"><span>Comprar</span></label>
@@ -69,7 +71,8 @@ function paginaLoja(ctx, categoria = null) {
   const { produtos } = ctx.dados;
   const lista = categoria ? produtos.filter((p) => p.categoria === categoria.id) : produtos.filter(nasFestas);
   const titulo = categoria ? categoria.nome : 'Festas';
-  const frase = categoria ? categoria.frase : 'Escolha a data da festa e veja o que está livre. Tudo se aluga para o dia ou se compra para ficar.';
+  const brevemente = festasBrevemente(ctx);
+  const frase = categoria ? categoria.frase : brevemente ? 'Brevemente, para alugar no dia da festa ou comprar para ficar.' : 'Escolha a data da festa e veja o que está livre. Tudo se aluga para o dia ou se compra para ficar.';
   const corpo = h`<div class="loja contentor" data-loja data-categoria="${categoria?.id || ''}">
   <header class="pagina__cabeca">
     <h1 class="pagina__titulo">${titulo}</h1>
@@ -82,7 +85,7 @@ function paginaLoja(ctx, categoria = null) {
   </div>
   <div class="loja__vazia" data-vazia hidden>
     <p><strong>Nada com estes filtros.</strong></p>
-    <p>Experimente outra data ou tire um filtro.</p>
+    <p>${brevemente ? 'Tire um filtro.' : 'Experimente outra data ou tire um filtro.'}</p>
     <button type="button" class="botao botao--contorno" data-limpar-filtros>Limpar filtros</button>
   </div>
 </div>
@@ -100,8 +103,8 @@ function paginaLoja(ctx, categoria = null) {
   const { site, porId } = ctx.dados;
   const capa = categoria && porId[categoria.capa];
   return pagina(ctx, {
-    titulo: categoria ? tituloDaCategoria(categoria, lista) : 'Loja: aluguer e venda de decoração de festas',
-    descricao: categoria ? descricaoDaCategoria(categoria, lista) : 'Arcos, painéis, cilindros, mesas e figuras em MDF para alugar ou comprar. Escolha a data da festa e veja o que está livre.',
+    titulo: categoria ? tituloDaCategoria(categoria, lista, { brevemente }) : brevemente ? 'Decoração de festas: arcos, painéis e cilindros' : 'Loja: aluguer e venda de decoração de festas',
+    descricao: categoria ? descricaoDaCategoria(categoria, lista, { brevemente }) : brevemente ? 'Arcos, painéis, cilindros, mesas e figuras em MDF para a sua festa. Brevemente, para alugar ou comprar.' : 'Arcos, painéis, cilindros, mesas e figuras em MDF para alugar ou comprar. Escolha a data da festa e veja o que está livre.',
     caminho: categoria ? `/loja/${categoria.id}/` : '/loja/',
     corpo,
     atual: categoria?.id === 'cenarios' ? 'cenarios' : 'loja',
@@ -404,7 +407,6 @@ function paginaProduto(ctx, prod) {
 
   ${prod.componentes ? h`<section class="ficha__seccao" aria-labelledby="t-inclui">
     <h2 class="seccao__titulo seccao__titulo--pequeno" id="t-inclui">Neste cenário</h2>
-    ${prod.poupanca ? h`<p class="seccao__frase">Separadas, as peças custavam ${euros(prod.aluguer.preco + prod.poupanca)} no aluguer. Juntas, poupa ${euros(prod.poupanca)}.</p>` : ''}
     <ul class="componentes">
       ${prod.componentes.map((c) => {
         const p = porId[c.id];
@@ -444,8 +446,8 @@ ${!pers && festasBrevemente(ctx) ? '' : h`<div class="barra-compra" data-barra-c
 </div>`}
 <script type="application/json" id="dados-ficha">${json(dadosFicha)}</script>`;
   return pagina(ctx, {
-    titulo: tituloDaPeca(prod),
-    descricao: descricaoDaPeca(prod),
+    titulo: tituloDaPeca(prod, { brevemente: !pers && festasBrevemente(ctx) }),
+    descricao: descricaoDaPeca(prod, 160, { brevemente: !pers && festasBrevemente(ctx) }),
     caminho: `/loja/${prod.id}/`,
     corpo,
     atual: pers ? PERSONALIZADOS : prod.categoria === 'cenarios' ? 'cenarios' : 'loja',

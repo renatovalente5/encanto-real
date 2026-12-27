@@ -54,22 +54,25 @@ export function variaPreco(prod, modo) {
   return modo === 'compra' && !!(prod.personalizavel && prod.venda?.porLetra);
 }
 
-export function tituloDaCategoria(cat, produtosDela = []) {
+// `brevemente` (aqui e nas peças): as festas ainda fechadas (pagamentos.festas). Nada no Google nem nas partilhas as dá
+// como abertas (27 dez 2026).
+export function tituloDaCategoria(cat, produtosDela = [], { brevemente = false } = {}) {
+  if (brevemente) return (CATEGORIAS[cat.id] || cat.nome).replace(/: aluguer e venda$/, '');
   if (CATEGORIAS[cat.id]) return CATEGORIAS[cat.id];
   const aluga = produtosDela.some(podeAlugar);
   const vende = produtosDela.some(podeComprar);
   return `${cat.nome}${aluga ? ` para alugar${vende ? ' ou comprar' : ''}` : ''}`;
 }
 
-export function descricaoDaCategoria(cat, produtosDela = []) {
+export function descricaoDaCategoria(cat, produtosDela = [], { brevemente = false } = {}) {
   const aluga = produtosDela.some(podeAlugar);
-  const fim = aluga ? 'Aluguer para o dia da festa ou compra, com entrega e montagem no Norte.' : 'Feitos por encomenda em Esposende, com envio para todo o país.';
+  const fim = brevemente ? 'Brevemente, para alugar no dia da festa ou comprar para ficar.' : aluga ? 'Aluguer para o dia da festa ou compra, com entrega e montagem no Norte.' : 'Feitos por encomenda em Esposende, com envio para todo o país.';
   return resumir(`${comPonto(cat.frase)} ${fim}`);
 }
 
-export function tituloDaPeca(prod) {
+export function tituloDaPeca(prod, { brevemente = false } = {}) {
   if (PECAS[prod.id]) return PECAS[prod.id];
-  const aluga = podeAlugar(prod), vende = podeComprar(prod);
+  const aluga = podeAlugar(prod) && !brevemente, vende = podeComprar(prod);
   const oQueCabe = (...titulos) => titulos.find((t) => t && t.length <= TITULO_MAX) ?? prod.nome;
   if (aluga) return oQueCabe(vende && `${prod.nome} para alugar ou comprar`, `${prod.nome} para alugar`);
   if (prod.personalizavel && !/nome|personaliz/i.test(prod.nome)) return oQueCabe(`${prod.nome} com ${String(prod.personalizavel.rotulo || 'O nome').trim().replace(/^(o|a|os|as)\s+/i, '').toLowerCase()}`);
@@ -78,11 +81,12 @@ export function tituloDaPeca(prod) {
 
 /* A descrição de uma peça: o resumo, o preço e como se recebe. Para o Google (`max` 160) entram as frases que cabem
    inteiras, por esta ordem; sem limite (o JSON-LD), todas. */
-export function descricaoDaPeca(prod, max = 160) {
+export function descricaoDaPeca(prod, max = 160, { brevemente = false } = {}) {
   const aluga = podeAlugar(prod), vende = podeComprar(prod);
   const pa = precoDesde(prod, 'aluguer'), pv = precoDesde(prod, 'compra');
   const partes = [];
-  if (aluga) partes.push(`Aluguer desde ${euros(pa)} por evento${vende ? `; compra ${variaPreco(prod, 'compra') ? 'desde ' : ''}${euros(pv)}` : ''}.`, 'Entrega e montagem no Norte.');
+  if (brevemente) partes.push(`Brevemente, para ${aluga && vende ? 'alugar ou comprar' : aluga ? 'alugar' : 'comprar'}.`);
+  else if (aluga) partes.push(`Aluguer desde ${euros(pa)} por evento${vende ? `; compra ${variaPreco(prod, 'compra') ? 'desde ' : ''}${euros(pv)}` : ''}.`, 'Entrega e montagem no Norte.');
   else if (vende) partes.push(`${variaPreco(prod, 'compra') ? 'Desde ' : ''}${euros(pv)}, feito por encomenda em ${prod.venda.prazo} dias úteis.`, 'Envio para todo o país.');
   let texto = resumir(comPonto(prod.resumo), max);
   for (const parte of partes) if (`${texto} ${parte}`.length <= max) texto = `${texto} ${parte}`;
@@ -175,7 +179,7 @@ export function ldPeca(site, entregas, prod, cat, imagens, { brevemente = false 
   const envio = (eDosPersonalizados(prod) && correioLigado(entregas) && entregas.envioCorreio) || entregas?.envioCompra;
   const portes = typeof envio?.preco === 'number' && pv != null ? (typeof envio.gratisAcima === 'number' && pv >= envio.gratisAcima ? 0 : envio.preco) : null;
   return {
-    '@type': 'Product', '@id': `${url}#peca`, name: prod.nome, description: descricaoDaPeca(prod, Infinity), sku: prod.id,
+    '@type': 'Product', '@id': `${url}#peca`, name: prod.nome, description: descricaoDaPeca(prod, Infinity, { brevemente }), sku: prod.id,
     brand: { '@type': 'Brand', name: site.nome }, ...(cat ? { category: cat.nome } : {}), ...(prod.material ? { material: prod.material } : {}),
     image: imagens.map((i) => `${site.url}${i}`),
     ...(prod.medidas ? { width: { '@type': 'QuantitativeValue', value: prod.medidas.l, unitCode: 'CMT' }, height: { '@type': 'QuantitativeValue', value: prod.medidas.a, unitCode: 'CMT' }, ...(prod.medidas.p ? { depth: { '@type': 'QuantitativeValue', value: prod.medidas.p, unitCode: 'CMT' } } : {}) } : {}),

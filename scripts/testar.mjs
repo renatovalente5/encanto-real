@@ -105,8 +105,10 @@ for await (const f of paginasHtml(SITE)) {
   // cuidado que pedem; e as imagens feitas em 3D dizem que o são.
   if (/class="nota-pre"|\[por confirmar/.test(s)) falha(`${caminho}: tem uma nota da pré-visualização ou um dado por confirmar`);
   if (!site.contas && /href="[^"]*\/conta\//.test(s)) falha(`${caminho}: leva a uma conta de cliente que não existe`);
-  if (festasFechadas && /Alugue para o dia da festa|Aluguer com a data da festa, pago no site|Reserva pela data da festa|Entrega e montagem no Norte<|O aluguer em cinco linhas/.test(s)) falha(`${caminho}: vende o aluguer como se já estivesse aberto`);
+  if (festasFechadas && /Alugue para o dia da festa|Aluguer com a data da festa, pago no site|Reserva pela data da festa|Entrega e montagem no Norte<|O aluguer em cinco linhas|Escolha a data da festa e veja|data-abrir-calendario="loja"|Aluguer desde \d|Entrega e montagem no Norte\.|15 % de desconto/.test(s)) falha(`${caminho}: vende o aluguer como se já estivesse aberto`);
   if (/data-linha="personalizados"/.test(s) && /class="ficha contentor"/.test(s) && !(/<strong>Feito por:<\/strong> [^<]+ · [^<]+@/.test(s) && /<strong>Atenção:<\/strong> \S/.test(s))) falha(`${caminho}: falta quem faz a peça ou o aviso`);
+  // um conjunto não se compara com a soma das peças soltas (DL 70/2007, art. 5.º-A, n.º 1, b)): sem «Poupa» nem «com desconto»
+  if (/Poupa \d|Separadas, as peças|num só aluguer e (?:com desconto|mais em conta)/.test(s)) falha(`${caminho}: compara o preço do conjunto com o das peças soltas`);
   if (/data-ver-3d/.test(s) && !/Imagens em 3D da peça/.test(s)) falha(`${caminho}: as imagens são em 3D e a ficha não o diz`);
   const titulo = um(s, /<title>([^<]*)<\/title>/g).map(dec);
   const descricao = um(s, /<meta name="description" content="([^"]*)"/g).map(dec);

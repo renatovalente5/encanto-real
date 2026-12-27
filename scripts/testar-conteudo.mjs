@@ -8,7 +8,7 @@
 // - a ordem (o arrastar do painel) muda a posição na categoria;
 // - uma peça só de aluguer (o que o painel cria por omissão) publica-se: sem Product nos dados estruturados, e as
 //   medidas sem a profundidade escrevem-se «L × A cm»;
-// - o selo «Poupa …» de um cenário faz a conta (um selo escrito com outra poupança não passa para o site);
+// - o selo «Poupa …» de um cenário não passa para o site (DL 70/2007, art. 5.º-A);
 // - o telefone da loja aparece nos Contactos e nos Termos, com a nota do custo da chamada;
 // - um conteúdo que bloqueia (uma categoria sem nome) pára o build;
 // - os Personalizados (docs/PERSONALIZADOS.md), com peças de ensaio (as da loja podem não estar lá): só com
@@ -22,7 +22,6 @@
 // que se apoiam publicam-se na cópia, acabadas e com os preços das provas; as ocasiões e o WhatsApp também são os daqui.
 // Com PLAYWRIGHT=<pasta do playwright>, abre a ficha da peça nova no Chromium e no WebKit e junta-a ao carrinho.
 import { cp, mkdir, readFile, writeFile, symlink, rm, readdir } from 'node:fs/promises';
-import { euros } from '../src/scripts/regras.js';
 import { validar } from '../src/lib/regras.mjs';
 import { existsSync } from 'node:fs';
 import { join, resolve, extname } from 'node:path';
@@ -175,10 +174,9 @@ prova(pAluga && !pAluga.venda && /\/evento$/.test(pAluga.precoTexto), `a peça s
 
 // o selo «Poupa …» de um cenário
 const jardim = cat.produtos.find((p) => p.id === 'cenario-jardim');
-const seloCerto = jardim ? `Poupa ${euros(jardim.poupanca)}` : '?';
-prova(jardim?.poupanca === 10 && jardim.selo === seloCerto, `o selo do cenário faz a conta (${jardim?.selo}; a poupança é ${seloCerto})`);
-prova((await ler('loja/cenario-jardim/index.html')).includes(seloCerto) && !(await ler('loja/cenario-jardim/index.html')).includes('Poupa 99'), 'a ficha do cenário mostra a poupança verdadeira');
-prova(!(await ler('loja/cenarios/index.html')).includes('Poupa 99'), 'e o cartão do cenário também');
+prova(jardim && jardim.poupanca === 10 && !jardim.selo, `o selo «Poupa …» não vai para o site (${jardim?.selo ?? 'sem selo'}): a lei não deixa comparar o conjunto com a soma das peças`);
+prova(!/Poupa |Separadas, as peças/.test(await ler('loja/cenario-jardim/index.html')), 'nem a ficha do cenário compara os preços');
+prova(!(await ler('loja/cenarios/index.html')).includes('Poupa '), 'nem o cartão do cenário');
 
 // o telefone da loja
 const contactos = await ler('contactos/index.html');

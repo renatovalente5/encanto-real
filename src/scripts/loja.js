@@ -31,17 +31,17 @@ async function aplicar() {
   if (!loja) return;
   const cat = await catalogo();
   const modo = guardado('modo', 'aluguer');
-  const festa = guardado('festa', null);
   loja.querySelectorAll('input[name="modo-loja"]').forEach((r) => { r.checked = r.value === modo; });
-  // data da festa
+  // data da festa (sem ela com as festas ainda fechadas: «Brevemente»; uma data guardada de antes não conta)
   const txt = loja.querySelector('[data-data-texto]');
-  txt.textContent = festa ? `${dataCurta(festa)}${eDiaDeSemana(festa) ? ` · −${DESCONTO_SEMANA} %` : ''}` : 'Escolher';
+  const festa = txt ? guardado('festa', null) : null;
+  if (txt) txt.textContent = festa ? `${dataCurta(festa)}${eDiaDeSemana(festa) ? ` · −${DESCONTO_SEMANA} %` : ''}` : 'Escolher';
   // com os pagamentos ligados, a ocupação vem do servidor: até chegar (ou se não chegar), sem «Livre»/«Esgotado»
   if (festa && modo === 'aluguer' && estadoOcupacao() === 'por-pedir') pedirOcupacao();
   const sabe = ocupacaoConhecida();
   const zonaLivres = loja.querySelector('[data-so-livres]');
-  zonaLivres.hidden = !festa || modo !== 'aluguer' || !sabe;
-  filtros.livres = sabe && zonaLivres.querySelector('input').checked;
+  if (zonaLivres) zonaLivres.hidden = !festa || modo !== 'aluguer' || !sabe;
+  filtros.livres = sabe && Boolean(zonaLivres?.querySelector('input').checked);
 
   let visiveis = 0;
   const q = normalizar(filtros.q);

@@ -339,7 +339,7 @@ function paginaPrivacidade(ctx) {
     <li><strong>Visitas:</strong> as páginas vistas, contadas no próprio site, sem guardar nada no seu browser nem o endereço IP: só a página, de onde veio a visita (por exemplo, do Google) e o país. Para saber quantas visitas o site tem, por interesse legítimo (art. 6.º, n.º 1, f)).</li>
   </ul>
   <h2>Quanto tempo</h2>
-  <p>Encomendas e faturas: 10 anos, por obrigação fiscal. Mensagens: enquanto fizerem falta para responder e tratar do pedido.</p>
+  <p>Encomendas: o tempo que a lei obriga. Faturas: 10 anos. Mensagens: enquanto fizerem falta para responder e tratar do pedido.</p>
   <h2>Com quem os partilhamos</h2>
   ${raw(subcontratantesHtml(site))}
   <p>A transportadora ou os correios que fazem a entrega recebem o nome, a morada e o telemóvel. A Autoridade Tributária recebe os dados das faturas, como a lei obriga.</p>

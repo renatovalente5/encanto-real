@@ -4,7 +4,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { poupancaCenario, euros } from '../scripts/regras.js';
+import { poupancaCenario } from '../scripts/regras.js';
 import { FICHEIROS, PASTAS, validar, neutralizar, bloqueios, temTresD, noSite, fotosDe, ordemDe, corPrincipal, ePersonalizado, eObjecto, texto } from './regras.mjs';
 
 const lerJson = async (f) => JSON.parse(await readFile(f, 'utf8'));
@@ -68,8 +68,9 @@ export async function carregar(raiz, { aberta = false, avisar = () => {} } = {})
   for (const p of produtos) {
     if (p.categoria !== 'cenarios') continue;
     p.poupanca = poupancaCenario(p, porId);
-    // o selo «Poupa …» faz a conta com os preços de hoje: nunca diz outra poupança que a da ficha (sai sem poupança)
-    if (/^\s*poupa\b/i.test(p.selo || '')) p.selo = p.poupanca > 0 ? `Poupa ${euros(p.poupanca)}` : null;
+    // o selo «Poupa …» não vai para o site: a lei não deixa comparar o preço do conjunto com a soma das peças soltas
+    // (DL 70/2007, art. 5.º-A, n.º 1, b); 27 dez 2026). Fica o preço do cenário.
+    if (/^\s*poupa\b/i.test(p.selo || '')) p.selo = null;
   }
   return { produtos, porId, categorias, ocasioes, cupoes, entregas, site, artigos, fotos, problemas };
 }

@@ -1,7 +1,7 @@
 // «Monta o teu cenário»: escolher peças e cores, ver em 3D, somar o preço e juntar tudo ao carrinho.
 import { h, attrs, json } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
-import { u, pagina, imgCena } from './base.mjs';
+import { u, pagina, imgCena, festasBrevemente } from './base.mjs';
 import { ACABAMENTOS } from '../3d/acabamentos.js';
 
 // cada escolha: que produto da loja é, que modelo 3D, onde fica
@@ -110,7 +110,7 @@ export function gerarMonta(ctx) {
 <script type="application/json" id="dados-monta">${json(config)}</script>`;
   return [['/monta/', pagina(ctx, {
     titulo: 'Monta o teu cenário em 3D',
-    descricao: 'Escolha o arco, os cilindros, a mesa e as figuras, troque as cores e veja o cenário montado em 3D antes de reservar.',
+    descricao: `Escolha o arco, os cilindros, a mesa e as figuras, troque as cores e veja o cenário montado em 3D${festasBrevemente(ctx) ? '. O aluguer abre brevemente.' : ' antes de reservar.'}`,
     caminho: '/monta/', corpo, atual: 'monta', classe: 'pagina-monta', scripts: ['monta.js'],
   })]];
 }
