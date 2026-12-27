@@ -68,7 +68,7 @@ jobs:
           grep -q 'data-base=""' _site/index.html || { echo "no domínio a base tem de ser vazia"; exit 1; }
           grep -q '<link rel="canonical" href="https://encantoreal.pt/">' _site/index.html || { echo "o canónico tem de ser https://encantoreal.pt/"; exit 1; }
           if grep -rl 'renatovalente5.github.io' _site --include='*.html' --include='*.xml' --include='*.txt' | head -1 | grep -q .; then echo "ainda há páginas com o endereço antigo"; exit 1; fi
-          for p in loja loja/arco-triplo-real finalizar conta/entrar monta propostas/b; do test -f "_site/$p/index.html" || { echo "FALTA $p"; exit 1; }; done
+          for p in loja loja/arco-triplo-real loja/casinha-com-flores finalizar favoritos termos privacidade monta propostas/b; do test -f "_site/$p/index.html" || { echo "FALTA $p"; exit 1; }; done
           echo "ok: $(find _site -type f | wc -l | tr -d ' ') ficheiros"
       - name: Provar o SEO (pré-visualização e loja aberta)
         run: |
