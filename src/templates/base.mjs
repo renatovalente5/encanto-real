@@ -121,6 +121,8 @@ export const LINHAS = [
   { id: 'festas', href: '/loja/', nome: 'Festas', icone: 'balao', frase: 'Alugar ou comprar para a festa' },
   { id: PERSONALIZADOS, href: '/personalizados/', nome: 'Personalizados', icone: 'presente', frase: 'Presentes feitos à medida' },
 ];
+/* As festas ainda não abriram (content/site.json → pagamentos.festas = "brevemente"): nenhum texto as vende como abertas. */
+export const festasBrevemente = (ctx) => ctx.pagamentos?.festas === 'brevemente';
 const linhaDaPagina = (atual) => (atual === PERSONALIZADOS ? PERSONALIZADOS : ['loja', 'cenarios', 'monta', 'inspiracao'].includes(atual) ? 'festas' : null);
 const atualDaLinha = (l, { atual, caminho }) => (linhaDaPagina(atual) !== l.id ? null : caminho === l.href ? 'page' : 'true');
 
@@ -146,9 +148,9 @@ export function cabecalho(ctx, { atual, caminho } = {}) {
     <div class="topo__accoes">
       <button class="topo__botao topo__lupa" type="button" data-abrir="procura" aria-label="Procurar">${icone('procurar')}</button>
       <a class="topo__botao topo__favoritos" href="${u(ctx, '/favoritos/')}" aria-label="Favoritos">${icone('coracao')}<span class="contador" data-contador="favoritos" hidden></span></a>
-      <div class="conta-menu" data-conta-menu>
+      ${ctx.contas ? h`<div class="conta-menu" data-conta-menu>
         <a class="topo__botao" href="${u(ctx, '/conta/')}" aria-label="A minha conta" data-conta-botao>${icone('pessoa')}</a>
-      </div>
+      </div>` : ''}
       <button class="topo__botao topo__carrinho" type="button" data-abrir="carrinho" aria-label="Carrinho" aria-haspopup="dialog">${icone('saco')}<span class="contador" data-contador="carrinho" hidden></span></button>
     </div>
   </div>
@@ -171,7 +173,7 @@ export function rodape(ctx) {
   <div class="rodape__corpo contentor">
     <div class="rodape__marca">
       <img src="${u(ctx, '/media/marca/logotipo-champanhe.svg')}" width="261" height="176" alt="Encanto Real — Decoração de Festas" loading="lazy">
-      <p>Peças de festa para alugar ou comprar, e presentes feitos à medida.</p>
+      <p>${festasBrevemente(ctx) ? 'Presentes feitos à medida e, brevemente, peças para a sua festa.' : 'Peças de festa para alugar ou comprar, e presentes feitos à medida.'}</p>
       ${redes.length ? h`<ul class="rodape__redes">${redes.map((r) => h`<li><a href="${r.href}" rel="noopener" aria-label="${r.nome}">${icone(r.icone)}</a></li>`)}</ul>` : ''}
     </div>
     <nav class="rodape__coluna" aria-labelledby="rod-festas">
@@ -192,7 +194,7 @@ export function rodape(ctx) {
       <h2 id="rod-ajuda">Ajuda</h2>
       <ul>
         <li><a href="${u(ctx, '/ajuda/como-alugar/')}">Como funciona o aluguer</a></li>
-        <li><a href="${u(ctx, '/ajuda/entregas/')}">Entregas e montagem</a></li>
+        <li><a href="${u(ctx, '/ajuda/entregas/')}">${festasBrevemente(ctx) ? 'Entregas' : 'Entregas e montagem'}</a></li>
         <li><a href="${u(ctx, '/ajuda/perguntas/')}">Perguntas frequentes</a></li>
         <li><a href="${u(ctx, '/sobre/')}">A Encanto Real</a></li>
         <li><a href="${u(ctx, '/contactos/')}">Contactos</a></li>
@@ -201,8 +203,8 @@ export function rodape(ctx) {
     <div class="rodape__coluna rodape__encomendas">
       <h2>Encomendas</h2>
       <ul>
-        <li>${icone('calendario', 'icone icone--circulo')}<span>Aluguer para o dia da festa</span></li>
-        <li>${icone('camiao', 'icone icone--circulo')}<span>Entrega e montagem no Norte</span></li>
+        ${festasBrevemente(ctx) ? '' : h`<li>${icone('calendario', 'icone icone--circulo')}<span>Aluguer para o dia da festa</span></li>
+        <li>${icone('camiao', 'icone icone--circulo')}<span>Entrega e montagem no Norte</span></li>`}
         <li>${icone('pacote', 'icone icone--circulo')}<span>Envio para todo o país</span></li>
         <li>${icone('casa', 'icone icone--circulo')}<span>Levantamento em ${site.localidade}</span></li>
         <li>${icone('escudo', 'icone icone--circulo')}<span>MB WAY, cartão e Multibanco</span></li>
@@ -231,7 +233,7 @@ export function gavetas(ctx, { atual, caminho } = {}) {
     <ul class="menu-linhas">
       ${LINHAS.map((l) => h`<li><a class="menu-linha" href="${u(ctx, l.href)}"${attrs({ 'aria-current': atualDaLinha(l, { atual, caminho }) })}>
         <span class="menu-linha__icone">${icone(l.icone)}</span>
-        <span class="menu-linha__texto"><strong>${l.nome}</strong><small>${l.frase}</small></span>
+        <span class="menu-linha__texto"><strong>${l.nome}</strong><small>${l.id === 'festas' && festasBrevemente(ctx) ? 'Brevemente, para alugar ou comprar' : l.frase}</small></span>
         ${icone('chevron', 'icone menu-linha__seta')}
       </a></li>`)}
     </ul>
@@ -242,7 +244,7 @@ export function gavetas(ctx, { atual, caminho } = {}) {
       <li><a href="${u(ctx, '/inspiracao/')}">Inspiração</a></li>
     </ul>
     <ul class="menu-movel__ajuda">
-      <li><a href="${u(ctx, '/conta/')}">${icone('pessoa')}A minha conta</a></li>
+      ${ctx.contas ? h`<li><a href="${u(ctx, '/conta/')}">${icone('pessoa')}A minha conta</a></li>` : ''}
       <li><a href="${u(ctx, '/favoritos/')}">${icone('coracao')}Favoritos</a></li>
       <li><a href="${u(ctx, '/ajuda/como-alugar/')}">${icone('info')}Como funciona o aluguer</a></li>
       <li><a href="${u(ctx, '/contactos/')}">${icone('email')}Contactos</a></li>

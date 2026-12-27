@@ -504,7 +504,8 @@ if (form) {
   const rasc = guardado('rascunho-finalizar', {});
   const pre = { email: conta?.email || rasc.email, nome: conta?.nome || rasc.nome, telemovel: conta?.telemovel || rasc.telemovel, nif: conta?.nif || rasc.nif, morada: conta?.morada?.morada || rasc.morada, 'codigo-postal': conta?.morada?.cp || rasc['codigo-postal'], localidade: conta?.morada?.localidade || rasc.localidade };
   for (const [k, v] of Object.entries(pre)) if (v && form.elements[k]) form.elements[k].value = v;
-  if (sessao) raiz.querySelector('[data-sem-sessao]').hidden = true;
+  const semSessao = raiz.querySelector('[data-sem-sessao]'); // (não existe com a conta de cliente escondida)
+  if (sessao && semSessao) semSessao.hidden = true;
 
   form.addEventListener('input', (e) => {
     if (e.target.name === 'codigo-postal') {

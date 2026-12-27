@@ -58,7 +58,7 @@ function paginaFinalizar(ctx) {
     <form class="finalizar__form" data-form-finalizar novalidate>
       <section class="passo" aria-labelledby="p1">
         <h2 class="passo__titulo" id="p1"><span>1</span>Os seus dados</h2>
-        <p class="passo__nota" data-sem-sessao>Já tem conta? <a href="${u(ctx, '/conta/entrar/?voltar=/finalizar/')}">Entrar</a> e os dados ficam preenchidos.</p>
+        ${ctx.contas ? h`<p class="passo__nota" data-sem-sessao>Já tem conta? <a href="${u(ctx, '/conta/entrar/?voltar=/finalizar/')}">Entrar</a> e os dados ficam preenchidos.</p>` : ''}
         <div class="campos campos--2">
           ${campo({ id: 'email', rotulo: 'Email', tipo: 'email', auto: 'email', extra: { inputmode: 'email', spellcheck: 'false' }, ajuda: 'Para a confirmação e a fatura.' })}
           ${campo({ id: 'nome', rotulo: 'Nome', auto: 'name', extra: { autocapitalize: 'words', maxlength: 80 } })}
@@ -97,7 +97,7 @@ function paginaFinalizar(ctx) {
         <h2 class="passo__titulo" id="p3"><span>3</span>A festa</h2>
         <button type="button" class="campo-data campo-data--grande" data-abrir-calendario="finalizar" aria-describedby="festa-erro">${icone('calendario')}<span><strong data-data-texto>Escolher a data</strong><small data-janela>Levanta na véspera e devolve no dia a seguir</small></span>${icone('chevronBaixo')}</button>
         <p class="campo-erro" id="festa-erro" hidden></p>
-        ${campo({ id: 'nome-festa', rotulo: 'Nome da festa', obrigatorio: false, extra: { placeholder: 'Ex.: 1.º aniversário da Sofia', maxlength: 80 }, ajuda: 'Fica na sua conta, em «As minhas festas».' })}
+        ${campo({ id: 'nome-festa', rotulo: 'Nome da festa', obrigatorio: false, extra: { placeholder: 'Ex.: 1.º aniversário da Sofia', maxlength: 80 }, ajuda: ctx.contas ? 'Fica na sua conta, em «As minhas festas».' : undefined })}
       </section>
 
       <section class="passo" aria-labelledby="p4">

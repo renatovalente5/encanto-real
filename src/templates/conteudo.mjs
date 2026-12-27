@@ -2,7 +2,7 @@
 // build (src/build.mjs), com as páginas que ficaram no Google.
 import { h, raw } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
-import { u, pagina, cartao, imgProduto, imgCena, fundoDe, ogDaFotografia } from './base.mjs';
+import { u, pagina, cartao, imgProduto, imgCena, fundoDe, ogDaFotografia, festasBrevemente } from './base.mjs';
 import { grafo, ldArtigo, ldMigalhas, dataGit } from '../lib/seo.mjs';
 import { euros, DESCONTO_SEMANA, correioLigado } from '../scripts/regras.js';
 import { ralHtml, livroReclamacoes, destinatarios, destinatariosHtml, esc as escLegal, DIREITOS, CNPD_URL, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, formularioLivreResolucao, GARANTIA_BENS, telefoneHtml, tipoDeLinha } from '../../legal-comum/index.mjs';
@@ -97,7 +97,19 @@ function paginaArtigo(ctx, a) {
 }
 
 // ------------------------------------------------------------------------------------------- ajuda
+/* Com as festas ainda fechadas não se mostram regras: as de baixo são uma proposta nossa, e só valem quando a dona as
+   confirmar (ao abrir as festas, a construção avisa). */
+function comoAlugarBrevemente(ctx) {
+  const corpo = h`<p>O aluguer das peças de festa ainda não abriu. As condições (a reserva, a caução, a entrega e as desistências) ficam nesta página nesse dia.</p>
+  <p>Já pode encomendar os <a href="${u(ctx, '/personalizados/')}">presentes personalizados</a>, ou <a href="${u(ctx, '/monta/')}">montar o seu cenário em 3D</a> para ver como fica.</p>`;
+  return paginaTexto(ctx, {
+    caminho: '/ajuda/como-alugar/', titulo: 'Como funciona o aluguer', frase: 'Brevemente.', corpo, classe: 'pagina-ajuda',
+    descricao: 'O aluguer de decoração de festas da Encanto Real abre brevemente. Já pode encomendar os presentes personalizados e montar o seu cenário em 3D.',
+  });
+}
+
 function paginaComoAlugar(ctx) {
+  if (festasBrevemente(ctx)) return comoAlugarBrevemente(ctx);
   const { entregas } = ctx.dados;
   const a = entregas.aluguer;
   const passos = [
@@ -115,19 +127,39 @@ function paginaComoAlugar(ctx) {
     <div><dt>Sinal</dt><dd>Com a festa a mais de ${a.restoDiasAntes} dias, pode pagar só ${a.sinal} % do aluguer ao reservar. O resto, com a entrega, paga-se no site até ${a.restoDiasAntes} dias antes da festa, pela ligação que enviamos por email.</dd></div>
     <div><dt>Caução</dt><dd>Não se paga no site: paga-se na entrega (ou quando levanta as peças) e é devolvida na recolha, por inteiro se as peças voltarem bem.</dd></div>
     <div><dt>Limpeza</dt><dd>Não precisa de lavar. Pedimos só que tire fitas-cola, pregos e restos de balões.</dd></div>
-    <div><dt>Danos</dt><dd>Riscos e marcas de uso normal não se pagam. Uma peça partida ou pintada desconta-se da caução, pelo valor da reparação (exemplos: uma ripa, 15 €; repintar um cilindro, 25 €). Fotografamos as peças à saída e à chegada, e as fotografias ficam na sua conta.</dd></div>
+    <div><dt>Danos</dt><dd>Riscos e marcas de uso normal não se pagam. Uma peça partida ou pintada desconta-se da caução, pelo valor da reparação (exemplos: uma ripa, 15 €; repintar um cilindro, 25 €). Fotografamos as peças à saída e à chegada.</dd></div>
     <div><dt>Atrasos</dt><dd>Cada dia de atraso na devolução custa ${euros(a.atrasoPorDia)}. Avise-nos e tentamos ajustar.</dd></div>
     <div><dt>Desistir ou mudar a data</dt><dd>Devolvemos tudo até ${a.cancelamento.total} dias antes da festa e metade até ${a.cancelamento.metade} dias antes. Mudar a data uma vez é grátis, se a peça estiver livre.</dd></div>
     <div><dt>Comprar depois</dt><dd>Se gostar e comprar a mesma peça até 30 dias depois da festa, descontamos o que pagou pelo aluguer.</dd></div>
-  </dl>
-  <p class="nota-pre">${icone('info')}Regras propostas para a pré-visualização: a Encanto Real confirma os valores antes de abrir a loja.</p>`;
+  </dl>`;
   return paginaTexto(ctx, {
     caminho: '/ajuda/como-alugar/', titulo: 'Como funciona o aluguer', frase: 'Cinco passos, e as regras em linguagem simples.', corpo, classe: 'pagina-ajuda',
     descricao: 'Como alugar decoração de festas na Encanto Real: escolha as peças e a data, pague no site e receba tudo montado. Caução, prazos e cancelamentos.',
   });
 }
 
+/* Quanto tempo leva a chegar: sem outra data combinada, os 30 dias da lei (Lei 24/96, art. 9.º-B). */
+const LIMITE_DA_ENTREGA = 'Sem outra data combinada, entregamos no máximo em 30 dias.';
+
+/* Com as festas ainda fechadas: só os portes que a loja cobra hoje, sem as zonas nem a montagem (que são do aluguer). */
+function entregasBrevemente(ctx) {
+  const { entregas, site } = ctx.dados;
+  const porte = (e) => h`${e.preco ? euros(e.preco) : 'Grátis'}${e.preco && typeof e.gratisAcima === 'number' ? h`<small> · grátis a partir de ${euros(e.gratisAcima)}</small>` : ''}`;
+  const corpo = h`<div class="tabela-rolar"><table class="tabela">
+    <caption class="so-leitor">Preços de entrega</caption>
+    <thead><tr><th scope="col">Entrega</th><th scope="col">Onde</th><th scope="col">Preço</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Levantamento</th><td>${site.localidade}, com hora marcada</td><td>Grátis</td></tr>
+      ${correioLigado(entregas) ? h`<tr><th scope="row">Correio</th><td>Todo o país</td><td>${porte(entregas.envioCorreio)}</td></tr>` : h`<tr><th scope="row">Transportadora</th><td>Todo o país</td><td>${porte(entregas.envioCompra)}</td></tr>`}
+    </tbody>
+  </table></div>
+  <p>O tempo que levamos a fazer cada peça está na página dela. ${LIMITE_DA_ENTREGA}</p>
+  <p>A entrega e a montagem das peças de festa abrem com o aluguer, brevemente.</p>`;
+  return paginaTexto(ctx, { caminho: '/ajuda/entregas/', titulo: 'Entregas', frase: `Enviamos para todo o país. Em ${site.localidade}, pode levantar.`, corpo, indexar: false, classe: 'pagina-ajuda' });
+}
+
 function paginaEntregas(ctx) {
+  if (festasBrevemente(ctx)) return entregasBrevemente(ctx);
   const { entregas, site } = ctx.dados;
   const corpo = h`<div class="tabela-rolar"><table class="tabela">
     <caption class="so-leitor">Preços de entrega por zona</caption>
@@ -144,10 +176,21 @@ function paginaEntregas(ctx) {
     ${correioLigado(entregas) ? h`<li>${icone('presente')}<span><strong>Personalizados:</strong> envio por correio para todo o país, ${entregas.envioCorreio.preco ? euros(entregas.envioCorreio.preco) : 'grátis'}${entregas.envioCorreio.preco && typeof entregas.envioCorreio.gratisAcima === 'number' ? ` (grátis a partir de ${euros(entregas.envioCorreio.gratisAcima)})` : ''}, ou levantamento em ${site.localidade}.</span></li>` : ''}
     <li>${icone('pin')}<span><strong>Fora destas zonas:</strong> fale connosco e fazemos um orçamento.</span></li>
   </ul>
-  <p class="nota-pre">${icone('info')}Zonas e preços de exemplo, a confirmar pela Encanto Real.</p>`;
+  <p>Nas compras: ${LIMITE_DA_ENTREGA.toLowerCase()}</p>`;
   // é a política de envios: fica no site e no rodapé, mas fora do Google (como os termos)
   return paginaTexto(ctx, { caminho: '/ajuda/entregas/', titulo: 'Entregas e montagem', frase: 'Levamos na véspera e vamos buscar no dia a seguir. Em Esposende, pode levantar.', corpo, indexar: false, classe: 'pagina-ajuda' });
 }
+
+/* As perguntas com as festas ainda fechadas: só o que hoje se pode fazer no site. */
+const PERGUNTAS_BREVEMENTE = (ctx) => [
+  ['Já posso alugar ou comprar as peças de festa?', 'Ainda não: abre brevemente, aqui no site. Já pode encomendar os presentes personalizados.'],
+  ['Em quanto tempo recebo a encomenda?', `Cada peça diz em quantos dias úteis a fazemos; depois segue o envio. ${LIMITE_DA_ENTREGA}`],
+  ['Que formas de pagamento aceitam?', 'MB WAY, cartão (Visa e Mastercard) e referência Multibanco.'],
+  ['Posso levantar a encomenda?', `Sim, em ${ctx.dados.site.localidade}, com hora marcada e sem custos.`],
+  ['Posso desistir da compra?', 'Tem 14 dias, a contar da entrega. Nas peças feitas à medida (com o nome, a data ou a frase que escolher) não há devolução.'],
+  ['Passam fatura?', 'Sim, com o seu NIF, se o escrever ao encomendar.'],
+  ['Preciso de criar conta?', 'Não. Encomenda-se sem conta.'],
+];
 
 const PERGUNTAS = [
   ['Com quanta antecedência devo reservar?', 'Pode reservar até 3 dias antes da festa. Para sábados de maio a outubro e de dezembro, reserve com algumas semanas.'],
@@ -158,17 +201,18 @@ const PERGUNTAS = [
   ['Que formas de pagamento aceitam?', 'MB WAY, cartão (Visa e Mastercard) e referência Multibanco. A caução não se paga no site: paga-se na entrega.'],
   ['E se a festa for cancelada?', 'Devolvemos tudo até 30 dias antes e metade até 7 dias antes. Mudar a data uma vez é grátis.'],
   ['Posso pedir uma cor que não está na loja?', 'Na compra, sim: fazemos as peças por encomenda. Fale connosco e dizemos o prazo.'],
-  ['Passam fatura?', 'Sim, com o seu NIF, se o escrever ao encomendar. A fatura chega por email e fica na sua conta.'],
-  ['Preciso de criar conta?', 'Não. Pode encomendar sem conta. Com conta, guarda as festas, repete-as para o ano e tem cupões.'],
+  ['Passam fatura?', 'Sim, com o seu NIF, se o escrever ao encomendar.'],
+  ['Preciso de criar conta?', 'Não. Encomenda-se sem conta.'],
 ];
 
 function paginaPerguntas(ctx) {
-  const corpo = h`<div class="perguntas">${PERGUNTAS.map(([p, r]) => h`<details class="pergunta"><summary class="pergunta__titulo">${p}${icone('chevronBaixo')}</summary><p>${r}</p></details>`)}</div>
+  const perguntas = festasBrevemente(ctx) ? PERGUNTAS_BREVEMENTE(ctx) : PERGUNTAS;
+  const corpo = h`<div class="perguntas">${perguntas.map(([p, r]) => h`<details class="pergunta"><summary class="pergunta__titulo">${p}${icone('chevronBaixo')}</summary><p>${r}</p></details>`)}</div>
   <p>Não encontrou a resposta? <a href="${u(ctx, '/contactos/')}">Fale connosco</a>.</p>`;
   return pagina(ctx, {
-    titulo: 'Perguntas frequentes', descricao: 'Reservas, entregas, pagamentos, cancelamentos e faturas: as respostas às perguntas mais comuns.', caminho: '/ajuda/perguntas/', classe: 'pagina-texto pagina-ajuda',
+    titulo: 'Perguntas frequentes', descricao: festasBrevemente(ctx) ? 'Prazos, entregas, pagamentos, devoluções e faturas: as respostas às perguntas mais comuns.' : 'Reservas, entregas, pagamentos, cancelamentos e faturas: as respostas às perguntas mais comuns.', caminho: '/ajuda/perguntas/', classe: 'pagina-texto pagina-ajuda',
     corpo: h`<article class="contentor texto-pagina"><header class="pagina__cabeca"><h1 class="pagina__titulo">Perguntas frequentes</h1></header><div class="texto">${corpo}</div></article>`,
-    esquema: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: PERGUNTAS.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    esquema: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: perguntas.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   });
 }
 
@@ -181,24 +225,25 @@ function paginaLitigios(ctx) {
 
 // ------------------------------------------------------------------------------------------- sobre e contactos
 function paginaSobre(ctx) {
-  const { site, porId } = ctx.dados;
+  const { site } = ctx.dados;
+  const brevemente = festasBrevemente(ctx);
   const corpo = h`<div class="contentor sobre">
   <div class="sobre__grelha">
     <div class="sobre__texto">
       <h1 class="pagina__titulo">A Encanto Real</h1>
-      <p class="pagina__frase">Desenhamos e fazemos peças de festa em MDF, em ${site.localidade}, para alugar no dia da festa ou comprar para ficar.</p>
+      <p class="pagina__frase">${brevemente ? `Fazemos presentes personalizados em ${site.localidade}. Brevemente, também peças de festa, para alugar ou comprar.` : `Desenhamos e fazemos peças de festa em MDF, em ${site.localidade}, para alugar no dia da festa ou comprar para ficar.`}</p>
       <ul class="factos">
         <li>${icone('casa')}<span>Fabrico próprio em ${site.localidade}</span></li>
-        <li>${icone('calendario')}<span>Aluguer com a data da festa, pago no site</span></li>
-        <li>${icone('camiao')}<span>Entrega e montagem no Norte</span></li>
+        ${brevemente ? h`<li>${icone('presente')}<span>Com o nome, a data ou a frase que escolher</span></li>
+        <li>${icone('pacote')}<span>Envio para todo o país</span></li>` : h`<li>${icone('calendario')}<span>Aluguer com a data da festa, pago no site</span></li>
+        <li>${icone('camiao')}<span>Entrega e montagem no Norte</span></li>`}
       </ul>
-      <div class="sobre__accoes"><a class="botao botao--verde" href="${u(ctx, '/loja/')}">Ver as peças</a><a class="ligacao-seta" href="${u(ctx, '/contactos/')}">Contactos ${icone('seta')}</a></div>
+      <div class="sobre__accoes"><a class="botao botao--verde" href="${u(ctx, brevemente ? '/personalizados/' : '/loja/')}">${brevemente ? 'Ver os personalizados' : 'Ver as peças'}</a><a class="ligacao-seta" href="${u(ctx, '/contactos/')}">Contactos ${icone('seta')}</a></div>
     </div>
     <div class="sobre__imagem">${imgCena(ctx, 'palco-branco', 'quadrado', { sizes: '(min-width: 900px) 40vw, 100vw', alt: 'Cenário em branco: arco triplo, balões, cilindros e mesa de ripas' })}</div>
   </div>
-  <p class="nota-pre">${icone('info')}Falta a história da Encanto Real e uma fotografia de quem faz as peças: entram quando nos enviarem.</p>
 </div>`;
-  return pagina(ctx, { titulo: 'A Encanto Real', descricao: `A Encanto Real desenha e faz em ${site.localidade} arcos, painéis, cilindros e figuras em MDF para festas, para alugar no dia da festa ou comprar.`, caminho: '/sobre/', corpo, classe: 'pagina-sobre' });
+  return pagina(ctx, { titulo: 'A Encanto Real', descricao: brevemente ? `A Encanto Real faz presentes personalizados em ${site.localidade}, com envio para todo o país. Brevemente, também peças de festa para alugar ou comprar.` : `A Encanto Real desenha e faz em ${site.localidade} arcos, painéis, cilindros e figuras em MDF para festas, para alugar no dia da festa ou comprar.`, caminho: '/sobre/', corpo, classe: 'pagina-sobre' });
 }
 
 function paginaContactos(ctx) {
@@ -217,7 +262,7 @@ function paginaContactos(ctx) {
   </div>`;
   return paginaTexto(ctx, {
     caminho: '/contactos/', titulo: 'Contactos', frase: 'Respondemos no próprio dia, de segunda a sábado.', corpo, classe: 'pagina-contactos',
-    descricao: `Fale com a Encanto Real, em ${site.localidade}: datas livres, orçamentos de aluguer e de compra, entregas e montagem de decoração de festas no Norte.`,
+    descricao: festasBrevemente(ctx) ? `Fale com a Encanto Real, em ${site.localidade}: presentes personalizados, encomendas, entregas e as peças de festa que abrem brevemente.` : `Fale com a Encanto Real, em ${site.localidade}: datas livres, orçamentos de aluguer e de compra, entregas e montagem de decoração de festas no Norte.`,
   });
 }
 
@@ -230,18 +275,20 @@ function paginaTermos(ctx) {
   const formulario = e.nome && e.morada && site.email
     ? formularioLivreResolucao({ nome: e.nome, morada: [e.morada, [e.codigoPostal, e.localidade].filter(Boolean).join(' ')].filter(Boolean).join(', '), email: site.email })
     : FORMULARIO_LIVRE_RESOLUCAO;
-  const corpo = h`<p class="atualizado">Atualizado a 22 de dezembro de 2026.</p>
-  <h2>1. Quem vende e aluga</h2>
+  const brevemente = festasBrevemente(ctx); // as festas ainda não abriram: os Termos são só os da venda dos Personalizados
+  const corpo = h`<p class="atualizado">Atualizado a 27 de dezembro de 2026.</p>
+  <h2>1. Quem vende${brevemente ? '' : ' e aluga'}</h2>
   <p>${e.nome || PC('nome ou firma')}, NIF ${e.nif || PC('NIF')}, com sede em ${e.morada || PC('morada')}, ${e.codigoPostal ? `${e.codigoPostal} ` : ''}${e.localidade}.${registoDaSociedade(e)} Email: ${site.email || PC('email')}.${telefoneDaLoja(site) ? h` Telefone: ${telefoneDaLoja(site)}.` : ''}</p>
   <h2>2. Preços e pagamento</h2>
-  <p>Os preços incluem IVA à taxa legal. A entrega e a montagem mostram-se à parte antes de pagar. No site paga-se por MB WAY, cartão ou referência Multibanco, através da ifthenpay. A caução dos alugueres não se paga no site (ponto 4).</p>
+  <p>Os preços incluem IVA à taxa legal. ${brevemente ? 'Os portes mostram-se à parte' : 'A entrega e a montagem mostram-se à parte'} antes de pagar. No site paga-se por MB WAY, cartão ou referência Multibanco, através da ifthenpay.${brevemente ? '' : ' A caução dos alugueres não se paga no site (ponto 4).'}</p>
   <h2>3. Como se faz a encomenda</h2>
-  <p>Escolhe as peças, a data (nos alugueres) e a entrega, revê o resumo e carrega em «Pagar». A encomenda fica feita quando o pagamento (ou o sinal) é aceite, e enviamos a confirmação por email. Pode corrigir os dados até carregar em «Pagar».</p>
+  <p>Escolhe as peças${brevemente ? '' : ', a data (nos alugueres)'} e a entrega, revê o resumo e carrega em «Pagar». A encomenda fica feita quando o pagamento${brevemente ? '' : ' (ou o sinal)'} é aceite, e enviamos a confirmação por email. Pode corrigir os dados até carregar em «Pagar».</p>
   <h2>4. Aluguer</h2>
-  <p>O aluguer é para o dia da festa: as peças levantam-se (ou entregamos) na véspera e devolvem-se no dia seguinte. Pode pagar tudo ao reservar ou, com a festa a mais de ${a.restoDiasAntes} dias, só o sinal: ${a.sinal} % do aluguer, sem a entrega nem a caução. O resto (os outros ${100 - a.sinal} % e a entrega) paga-se no site até ${a.restoDiasAntes} dias antes da festa, pela ligação que enviamos por email; se não for pago nesse prazo, a reserva pode ser anulada.</p>
-  <p>A caução paga-se à parte, quando as peças são entregues ou levantadas, e é devolvida na recolha; os danos para além do uso normal descontam-se da caução pelo valor da reparação, e cada dia de atraso custa ${euros(a.atrasoPorDia)}. Desistência: reembolso total até ${a.cancelamento.total} dias antes, 50 % até ${a.cancelamento.metade} dias antes; uma mudança de data é grátis, se houver disponibilidade.</p>
+  ${brevemente ? h`<p>O aluguer e a venda das peças de festa ainda não abriram no site. As condições ficam aqui nesse dia.</p>` : h`<p>O aluguer é para o dia da festa: as peças levantam-se (ou entregamos) na véspera e devolvem-se no dia seguinte. Pode pagar tudo ao reservar ou, com a festa a mais de ${a.restoDiasAntes} dias, só o sinal: ${a.sinal} % do aluguer, sem a entrega nem a caução. O resto (os outros ${100 - a.sinal} % e a entrega) paga-se no site até ${a.restoDiasAntes} dias antes da festa, pela ligação que enviamos por email; se não for pago nesse prazo, a reserva pode ser anulada.</p>
+  <p>A caução paga-se à parte, quando as peças são entregues ou levantadas, e é devolvida na recolha; os danos para além do uso normal descontam-se da caução pelo valor da reparação, e cada dia de atraso custa ${euros(a.atrasoPorDia)}. Desistência: reembolso total até ${a.cancelamento.total} dias antes, 50 % até ${a.cancelamento.metade} dias antes; uma mudança de data é grátis, se houver disponibilidade.</p>`}
   <h2>5. Compra</h2>
-  <p>As peças compradas fazem-se por encomenda, no prazo indicado em cada ficha. ${LIVRE_RESOLUCAO}</p>
+  <p>As peças compradas fazem-se por encomenda, no prazo indicado em cada ficha. ${LIMITE_DA_ENTREGA}</p>
+  <p>${LIVRE_RESOLUCAO}</p>
   <p>${SEM_LIVRE_RESOLUCAO_PERSONALIZADO}</p>
   <p>Para desistir, pode usar este formulário:</p>
   <pre>${formulario}</pre>
@@ -250,21 +297,28 @@ function paginaTermos(ctx) {
   <p>Pode reclamar por email, no <a href="https://www.livroreclamacoes.pt/inicio" rel="noopener">Livro de Reclamações Eletrónico</a> ou junto de um centro de arbitragem (ver <a href="${u(ctx, '/ajuda/litigios/')}">Resolução de litígios</a>).</p>
   <h2>7. Lei aplicável</h2>
   <p>Estes termos regem-se pela lei portuguesa.</p>`;
-  return paginaTexto(ctx, { caminho: '/termos/', titulo: 'Termos e condições', frase: 'Do aluguer e da venda.', corpo, indexar: false, classe: 'pagina-legal' });
+  return paginaTexto(ctx, { caminho: '/termos/', titulo: 'Termos e condições', frase: brevemente ? 'Da venda no site.' : 'Do aluguer e da venda.', corpo, indexar: false, classe: 'pagina-legal' });
 }
 
-/* Quem trata dados por nós (RGPD, art. 28.º): a Cloudflare (o servidor das encomendas, o Worker, e os emails delas) e a
-   ifthenpay (os pagamentos). A entidade, o país e a base da transferência vêm do legal-comum; a finalidade é a desta
+/* Quem trata dados por nós (RGPD, art. 28.º): a Cloudflare (o site, o servidor das encomendas e os emails delas), a
+   ifthenpay (os pagamentos), a Google (a caixa de correio da loja), a Meta (o WhatsApp e o Instagram) e a R-Digital, que
+   mantém o site. A entidade, o país e a base da transferência vêm do legal-comum; a finalidade é a desta
    loja, porque o legal-comum só conhece a Cloudflare a alojar o site e a ifthenpay sem o cartão. Se a lista dele
    deixar de trazer a frase tal e qual, o build pára (em vez de publicar a finalidade dele). */
-const SUBCONTRATANTES = { alojamento: 'cloudflare', pagamentos: ['ifthenpay'] };
+const subcontratantesDe = (site) => ({
+  alojamento: 'cloudflare', pagamentos: ['ifthenpay'],
+  ...(/@gmail\.com$/i.test(site.email || '') ? { email: 'google' } : {}),
+  whatsapp: Boolean(site.whatsapp), instagram: Boolean(site.instagram),
+  manutencao: { nome: 'R-Digital' },
+});
 const FINALIDADES = {
-  cloudflare: 'o servidor das encomendas e o envio dos emails das encomendas',
+  cloudflare: 'o alojamento do site, o servidor das encomendas e o envio dos emails das encomendas',
   ifthenpay: 'os pagamentos no site, por MB WAY, cartão e referência Multibanco',
 };
-function subcontratantesHtml() {
-  let html = destinatariosHtml(SUBCONTRATANTES, { formato: 'lista' });
-  for (const d of destinatarios(SUBCONTRATANTES)) {
+function subcontratantesHtml(site) {
+  const config = subcontratantesDe(site);
+  let html = destinatariosHtml(config, { formato: 'lista' });
+  for (const d of destinatarios(config)) {
     if (!FINALIDADES[d.chave]) continue;
     if (!html.includes(escLegal(d.finalidade))) throw new Error(`privacidade: o legal-comum mudou a frase de ${d.chave}`);
     html = html.replace(escLegal(d.finalidade), escLegal(FINALIDADES[d.chave]));
@@ -275,23 +329,22 @@ function subcontratantesHtml() {
 function paginaPrivacidade(ctx) {
   const { site } = ctx.dados;
   const e = site.empresa;
-  const corpo = h`<p class="atualizado">Atualizado a 22 de dezembro de 2026.</p>
+  const corpo = h`<p class="atualizado">Atualizado a 27 de dezembro de 2026.</p>
   <h2>Quem trata os seus dados</h2>
   <p>${e.nome || PC('nome ou firma')}, NIF ${e.nif || PC('NIF')}, ${e.morada || PC('morada')}. Contacto: ${site.email || PC('email')}.</p>
   <h2>Que dados e para quê</h2>
   <ul>
     <li><strong>Encomendas:</strong> nome, email, telemóvel, morada de entrega, NIF (se o der), as peças e as datas. Para cumprir o contrato e passar a fatura (RGPD, art. 6.º, n.º 1, b) e c)).</li>
-    <li><strong>Conta:</strong> nome, email e senha (cifrada), e as moradas que guardar. Para manter a conta que pediu (art. 6.º, n.º 1, b)).</li>
-    <li><strong>Novidades por email:</strong> só com o seu consentimento, que pode retirar em cada email (art. 6.º, n.º 1, a)).</li>
+    <li><strong>Mensagens:</strong> o que nos escrever por email, WhatsApp ou Instagram. Para lhe responder (art. 6.º, n.º 1, b) e f)).</li>
     <li><strong>Visitas:</strong> as páginas vistas, contadas no próprio site, sem guardar nada no seu browser nem o endereço IP: só a página, de onde veio a visita (por exemplo, do Google) e o país. Para saber quantas visitas o site tem, por interesse legítimo (art. 6.º, n.º 1, f)).</li>
   </ul>
   <h2>Quanto tempo</h2>
-  <p>Encomendas e faturas: 10 anos, por obrigação fiscal. Conta: até a apagar. Novidades: até deixar de as querer.</p>
+  <p>Encomendas e faturas: 10 anos, por obrigação fiscal. Mensagens: enquanto fizerem falta para responder e tratar do pedido.</p>
   <h2>Com quem os partilhamos</h2>
-  ${raw(subcontratantesHtml())}
-  <p class="nota-pre">${icone('info')}Fornecedores previstos para a loja a sério; a confirmar quando abrir.</p>
+  ${raw(subcontratantesHtml(site))}
+  <p>A transportadora ou os correios que fazem a entrega recebem o nome, a morada e o telemóvel. A Autoridade Tributária recebe os dados das faturas, como a lei obriga.</p>
   <h2>No seu browser</h2>
-  <p>O carrinho, os favoritos e a data da festa guardam-se no seu browser (armazenamento local), só para o site funcionar. Não usamos cookies de publicidade nem de estatística.</p>
+  <p>O carrinho, os favoritos, a data da festa, os dados que escreve ao encomendar e a ligação para as encomendas que fez guardam-se no seu browser (armazenamento local), só para o site funcionar. Não usamos cookies de publicidade nem de estatística.</p>
   <h2>Os seus direitos</h2>
   <ul>${DIREITOS.map((d) => h`<li><strong>${d.nome}:</strong> ${d.descricao}</li>`)}</ul>
   <p>Pode exercê-los por email. Se achar que o tratamento não cumpre a lei, pode reclamar à <a href="${CNPD_URL}" rel="noopener">Comissão Nacional de Proteção de Dados</a>.</p>`;

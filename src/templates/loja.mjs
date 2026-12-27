@@ -2,7 +2,8 @@
 // cada peça. As duas linhas estão em src/scripts/linhas.js.
 import { h, raw, attrs, json, esc } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
-import { u, cartao, imgProduto, srcProduto, srcFoto, fundoDe, pagina, linhaInfo, ogDaFotografia } from './base.mjs';
+import { u, cartao, imgProduto, srcProduto, srcFoto, fundoDe, pagina, linhaInfo, ogDaFotografia, festasBrevemente } from './base.mjs';
+import { AVISOS } from '../../legal-comum/index.mjs';
 import { grafo, ldMigalhas, ldPeca, tituloDaCategoria, descricaoDaCategoria, tituloDaPeca, descricaoDaPeca } from '../lib/seo.mjs';
 import { euros, precoDesde, precoUnitario, podeAlugar, podeComprar, correioLigado } from '../scripts/regras.js';
 import { PERSONALIZADOS, eDosPersonalizados, nosPersonalizados, nasFestas, categoriasDasFestas } from '../scripts/linhas.js';
@@ -234,7 +235,7 @@ function envioDosPersonalizados(ctx) {
 
 // AS FESTAS AINDA NÃO (content/site.json → pagamentos.festas = "brevemente", 14 dez 2026: a Elizangela já faz os
 // Personalizados, mas ainda não os painéis nem o aluguer). Só as peças de festa: os Personalizados vendem-se na mesma.
-export const festasBrevemente = (ctx) => ctx.pagamentos?.festas === 'brevemente';
+export { festasBrevemente };
 
 // Nos Personalizados (pers) só se compra: sem data, sinal nem caução; o botão é «Comprar», o envio é o das peças
 // pequenas (por correio, quando se oferece) e a desistência numa linha: sem devolução no que se escreve à medida; com os
@@ -318,6 +319,17 @@ function detalhesHtml(ctx, prod) {
   return h`<dl class="detalhes">${linhas.map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`;
 }
 
+/* Quem faz a peça, com a morada e o email, e o cuidado que ela pede (Regulamento (UE) 2023/988, art. 19.º): nas peças que
+   se podem comprar. O «avisos» de uma peça (content/produtos) manda; sem ele, nos Personalizados, o de uma decoração. */
+function quemFazHtml(ctx, prod, { pers }) {
+  if (!pers && festasBrevemente(ctx)) return '';
+  const { site } = ctx.dados;
+  const e = site.empresa || {};
+  const quem = [e.nome ? `${e.nome} (${site.nome})` : site.nome, [e.morada, [e.codigoPostal, e.localidade].filter(Boolean).join(' ')].filter(Boolean).join(', '), site.email].filter(Boolean).join(' · ');
+  const aviso = String(prod.avisos || '').trim() || (pers ? AVISOS['decoracao-infantil'] : '');
+  return h`<p class="ficha__quem"><strong>Feito por:</strong> ${quem}</p>${aviso ? h`<p class="ficha__quem"><strong>Atenção:</strong> ${aviso}</p>` : ''}`;
+}
+
 function regrasAluguerHtml(ctx) {
   return h`<aside class="regras" aria-labelledby="t-regras">
   <h2 id="t-regras" class="regras__titulo">O aluguer em cinco linhas</h2>
@@ -370,6 +382,7 @@ function paginaProduto(ctx, prod) {
           <button type="button" class="galeria__3d" data-ver-3d>${icone('cubo')}<span>Ver em 3D</span></button>
           <p class="galeria__dica" data-dica-3d hidden>${icone('girar')} Arraste para rodar</p>` : ''}
         </div>
+        ${prod._tresD ? h`<p class="galeria__nota">Imagens em 3D da peça, não são fotografias.</p>` : ''}
         ${miniaturas > 1 ? h`<ul class="galeria__miniaturas" aria-label="Fotografias">
           ${vistas.map(([v, c], i) => h`<li><button type="button" data-vista="${v}" aria-pressed="${i === 0 ? 'true' : 'false'}" aria-label="${rotuloVista(v)}"><img src="${srcProduto(ctx, prod.id, v, c, 480)}" alt="" loading="lazy" width="480" height="${v === 'escala' ? 384 : 600}"></button></li>`)}
           ${fotos.map((f, i) => h`<li><button type="button" data-vista="foto" data-foto="${f.nome}" data-src="${srcFoto(ctx, f, 800)}" data-srcset="${[480, 800, 1200].map((w) => `${srcFoto(ctx, f, w)} ${w}w`).join(', ')}" data-foco="${f.foco}" data-alt="${f.alt}" aria-pressed="${!vistas.length && i === 0 ? 'true' : 'false'}" aria-label="Fotografia: ${f.alt}"><img class="img-foto" src="${srcFoto(ctx, f, 480)}" alt="" loading="lazy" width="480" height="600" style="object-position:${f.foco}"></button></li>`)}
@@ -409,8 +422,9 @@ function paginaProduto(ctx, prod) {
     <div>
       <h2 class="seccao__titulo seccao__titulo--pequeno" id="t-detalhes">Medidas e detalhes</h2>
       ${detalhesHtml(ctx, prod)}
+      ${quemFazHtml(ctx, prod, { pers })}
     </div>
-    ${alugar ? regrasAluguerHtml(ctx) : ''}
+    ${alugar && !festasBrevemente(ctx) ? regrasAluguerHtml(ctx) : ''}
   </section>
 
   ${relacionados.length ? h`<section class="ficha__seccao" aria-labelledby="t-completa">

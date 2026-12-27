@@ -36,6 +36,7 @@ if (FORCAR_PAGAMENTOS !== null && !MODOS_PAGAMENTO.includes(FORCAR_PAGAMENTOS)) 
 const FORCAR_FESTAS = arg('festas', null);
 if (FORCAR_FESTAS !== null && !['abertas', 'brevemente'].includes(FORCAR_FESTAS)) throw new Error('--festas tem de ser abertas ou brevemente');
 const avisosAbrir = new Set();
+const DESCRICAO_BREVEMENTE = 'Presentes personalizados, feitos à medida em Esposende. Brevemente, arcos, painéis, cilindros e figuras em MDF para a sua festa.';
 
 async function escrever(caminho, conteudo) {
   // com a loja aberta não pode ficar nada por confirmar nem as notas da pré-visualização (DL 7/2004, art. 10.º: quem
@@ -116,6 +117,12 @@ async function main() {
   const dados = await carregar(RAIZ, { aberta, avisar: (p) => { avisos++; if (!p.lembrete) console.log(`aviso: ${p.mensagem}${p.ficheiro ? ` (${p.ficheiro})` : ''}`); } });
   const versao = Date.now().toString(36);
   const ctx = { base: BASE, siteUrl: SITE_URL, raiz: RAIZ, dados, versao, preVisualizacao: !ENSAIO_ABERTA && dados.site.preVisualizacao !== false, paginas: new Map(), api: API, pagamentos: pagamentosDoSite(dados.site) };
+  // A conta de cliente (27 dez 2026): só existia no browser, e as encomendas a sério não entram nela. Uma conta que não
+  // guarda nada não se mostra: volta com `"contas": true` no content/site.json, quando houver uma no servidor.
+  ctx.contas = dados.site.contas === true;
+  // Com as festas ainda fechadas, a loja não se descreve como se já alugasse (a do content/site.json é a das festas abertas).
+  if (ctx.pagamentos.festas === 'brevemente') dados.site.descricao = DESCRICAO_BREVEMENTE;
+  else console.log('aviso: as festas estão abertas: as regras do aluguer (sinal, caução, prazos, zonas) são as propostas de nov 2026; confirmar com a dona antes de publicar');
   // as datas do mapa vêm do git: no CI o histórico tem de vir todo (fetch-depth: 0), senão saem todas iguais
   if (process.env.GITHUB_ACTIONS && historicoRaso(RAIZ)) throw new Error('clonagem rasa: o mapa do site precisa do histórico todo (fetch-depth: 0 no actions/checkout)');
   await rm(SAIDA, { recursive: true, force: true });

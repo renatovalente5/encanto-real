@@ -1,4 +1,5 @@
-// A conta (entrar, criar, recuperar, painel) e os favoritos.
+// A conta (entrar, criar, recuperar, painel) e os favoritos. A conta está escondida (ctx.contas, no build.mjs): era só
+// deste browser, e as encomendas a sério não entravam nela.
 import { h } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
 import { u, pagina } from './base.mjs';
@@ -142,10 +143,12 @@ function paginaFavoritos(ctx) {
 
 export function gerarConta(ctx) {
   return [
-    ['/conta/entrar/', paginaEntrar(ctx)],
-    ['/conta/criar/', paginaCriar(ctx)],
-    ['/conta/recuperar/', paginaRecuperar(ctx)],
-    ['/conta/', paginaConta(ctx)],
+    ...(ctx.contas ? [
+      ['/conta/entrar/', paginaEntrar(ctx)],
+      ['/conta/criar/', paginaCriar(ctx)],
+      ['/conta/recuperar/', paginaRecuperar(ctx)],
+      ['/conta/', paginaConta(ctx)],
+    ] : []),
     ['/favoritos/', paginaFavoritos(ctx)],
   ];
 }

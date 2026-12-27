@@ -85,6 +85,7 @@ const conteudo = (pasta) => {
 // as peças que estão no site (as escondidas no painel e as que as regras tiram ficam fora do catálogo)
 const produtos = JSON.parse(readFileSync(join(SITE, 'assets/catalogo.json'), 'utf8')).produtos;
 const artigos = conteudo('inspiracao');
+const festasFechadas = JSON.parse(readFileSync(join(SITE, 'assets/catalogo.json'), 'utf8')).pagamentos?.festas === 'brevemente';
 const categorias = JSON.parse(readFileSync(join(RAIZ, 'content/categorias.json'), 'utf8'));
 // (a categoria dos Personalizados é a segunda linha da loja: a página dela é /personalizados/)
 const DESTINO = ['/', '/loja/', ...categorias.map((c) => (c.id === 'personalizados' ? '/personalizados/' : `/loja/${c.id}/`)), ...produtos.map((p) => `/loja/${p.id}/`), '/monta/', '/inspiracao/', ...artigos.map((a) => `/inspiracao/${a.id}/`), '/ajuda/como-alugar/', '/ajuda/perguntas/', '/sobre/', '/contactos/'];
@@ -99,6 +100,14 @@ for await (const f of paginasHtml(SITE)) {
   const s = await readFile(f, 'utf8');
   const caminho = '/' + f.slice(SITE.length + 1).replace(/index\.html$/, '');
   for (const e of conferirAssinatura(s)) falha(`${caminho}: ${e}`);
+  // O QUE O SITE AFIRMA (27 dez 2026): nada de notas da pré-visualização, de dados por confirmar nem de uma conta que não
+  // existe; com as festas ainda fechadas, nenhum texto as vende como abertas; as peças que se compram dizem quem as faz e o
+  // cuidado que pedem; e as imagens feitas em 3D dizem que o são.
+  if (/class="nota-pre"|\[por confirmar/.test(s)) falha(`${caminho}: tem uma nota da pré-visualização ou um dado por confirmar`);
+  if (!site.contas && /href="[^"]*\/conta\//.test(s)) falha(`${caminho}: leva a uma conta de cliente que não existe`);
+  if (festasFechadas && /Alugue para o dia da festa|Aluguer com a data da festa, pago no site|Reserva pela data da festa|Entrega e montagem no Norte<|O aluguer em cinco linhas/.test(s)) falha(`${caminho}: vende o aluguer como se já estivesse aberto`);
+  if (/data-linha="personalizados"/.test(s) && /class="ficha contentor"/.test(s) && !(/<strong>Feito por:<\/strong> [^<]+ · [^<]+@/.test(s) && /<strong>Atenção:<\/strong> \S/.test(s))) falha(`${caminho}: falta quem faz a peça ou o aviso`);
+  if (/data-ver-3d/.test(s) && !/Imagens em 3D da peça/.test(s)) falha(`${caminho}: as imagens são em 3D e a ficha não o diz`);
   const titulo = um(s, /<title>([^<]*)<\/title>/g).map(dec);
   const descricao = um(s, /<meta name="description" content="([^"]*)"/g).map(dec);
   const robots = um(s, /<meta name="robots" content="([^"]*)"/g)[0] || '';

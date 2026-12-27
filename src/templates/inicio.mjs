@@ -2,7 +2,7 @@
 import { grafo, ldSite, ldLoja } from '../lib/seo.mjs';
 import { h, raw, attrs } from '../lib/html.mjs';
 import { icone } from './icones.mjs';
-import { u, cartao, imgProduto, imgCena, fundoDe, pagina } from './base.mjs';
+import { u, cartao, imgProduto, imgCena, fundoDe, pagina, festasBrevemente } from './base.mjs';
 import { euros } from '../scripts/regras.js';
 import { PERSONALIZADOS, nasFestas, categoriasDasFestas } from '../scripts/linhas.js';
 import { pecasPersonalizadas } from './loja.mjs';
@@ -13,8 +13,18 @@ const CONFIANCA = [
   ['escudo', 'MB WAY, cartão ou Multibanco'],
 ];
 
-function confianca() {
-  return h`<ul class="confianca">${CONFIANCA.map(([i, t]) => h`<li>${icone(i)}<span>${t}</span></li>`)}</ul>`;
+const CONFIANCA_BREVEMENTE = [
+  ['presente', 'Presentes feitos à medida'],
+  ['pacote', 'Envio para todo o país'],
+  ['escudo', 'MB WAY, cartão ou Multibanco'],
+];
+/* A frase da capa: com as festas ainda fechadas, diz «Brevemente» (e não «feitos por nós», que ainda não são). */
+const fraseDaCapa = (ctx) => (festasBrevemente(ctx)
+  ? 'Arcos, painéis, cilindros e figuras em MDF. Brevemente, para alugar no dia da festa ou comprar para ficar.'
+  : 'Arcos, painéis, cilindros e figuras em MDF, feitos por nós. Alugue para o dia da festa ou compre para ficar.');
+
+function confianca(ctx) {
+  return h`<ul class="confianca">${(festasBrevemente(ctx) ? CONFIANCA_BREVEMENTE : CONFIANCA).map(([i, t]) => h`<li>${icone(i)}<span>${t}</span></li>`)}</ul>`;
 }
 
 // ------------------------------------------------------------------------------------------- capa A
@@ -24,9 +34,9 @@ function capaMontra(ctx) {
   const P = ctx.dados.porId;
   const slides = [
     {
-      sobre: 'Reservas de dezembro abertas',
+      sobre: 'Decoração de festas',
       titulo: 'Cenários de festa que encantam',
-      frase: 'Arcos, painéis, cilindros e figuras em MDF, feitos por nós. Alugue para o dia da festa ou compre para ficar.',
+      frase: fraseDaCapa(ctx),
       botao: ['Explorar a loja', '/loja/'],
       mosaico: [
         { p: 'arco-triplo-real', cor: 'rosa', fundo: 'var(--azulejo-champanhe)' },
@@ -94,7 +104,7 @@ function capaMontra(ctx) {
     </div>
     <div class="mosaico">${s.mosaico.map((t) => azulejo(t, i, i))}</div>
   </div>`)}
-  ${confianca()}
+  ${confianca(ctx)}
 </section>`;
 }
 
@@ -108,14 +118,14 @@ function capaVeludo(ctx) {
   return h`<section class="capa capa--veludo">
   <div class="capa__interior contentor">
     <div class="capa__texto">
-      <p class="sobretitulo">Aluguer e venda · ${ctx.dados.site.regiao}</p>
+      <p class="sobretitulo">${festasBrevemente(ctx) ? 'Decoração de festas' : 'Aluguer e venda'} · ${ctx.dados.site.regiao}</p>
       <h1 class="capa__titulo">A festa começa no cenário</h1>
-      <p class="capa__frase">Arcos, painéis, cilindros e figuras em MDF, feitos por nós. Alugue para o dia da festa ou compre para ficar.</p>
+      <p class="capa__frase">${fraseDaCapa(ctx)}</p>
       <div class="capa__accoes">
         <a class="botao botao--champanhe" href="${u(ctx, '/loja/')}">Ver a loja</a>
         <a class="botao botao--fantasma" href="${u(ctx, '/monta/')}">Monta o teu cenário</a>
       </div>
-      ${confianca()}
+      ${confianca(ctx)}
     </div>
     <div class="capa__palco" data-palco-3d>
       <div class="visor3d" data-visor>
@@ -135,9 +145,9 @@ function capaVeludo(ctx) {
 function capaPalco(ctx) {
   return h`<section class="capa capa--palco">
   <div class="contentor capa__texto">
-    <p class="sobretitulo">Aluguer e venda de peças de festa</p>
+    <p class="sobretitulo">${festasBrevemente(ctx) ? 'Decoração de festas' : 'Aluguer e venda de peças de festa'}</p>
     <h1 class="capa__titulo">Cenários que encantam.</h1>
-    <p class="capa__frase">Feitos por nós em MDF. Alugue para o dia da festa ou compre para ficar.</p>
+    <p class="capa__frase">${fraseDaCapa(ctx)}</p>
     <div class="capa__accoes">
       <a class="botao botao--verde" href="${u(ctx, '/loja/')}">Ver a loja</a>
       <a class="ligacao-seta" href="${u(ctx, '/monta/')}">Monta o teu cenário ${icone('seta')}</a>
@@ -150,7 +160,7 @@ function capaPalco(ctx) {
         ${imgCena(ctx, 'palco-rosa', 'largo', { sizes: '(min-width: 1400px) 1320px, 94vw', prioridade: true, alt: 'Cenário montado: arco triplo rosa, balões, cilindros e mesa de ripas' })}
       </picture>
     </div>
-    ${confianca()}
+    ${confianca(ctx)}
   </div>
 </section>`;
 }
@@ -199,7 +209,7 @@ function montaTeu(ctx) {
       <div class="monta-faixa__texto">
         <p class="sobretitulo">Novo · em 3D</p>
         <h2 class="seccao__titulo" id="t-monta">Monta o teu cenário</h2>
-        <p>Escolhe o arco, os cilindros e as figuras, troca as cores e vê tudo montado antes de reservar. O preço acompanha cada escolha.</p>
+        <p>Escolhe o arco, os cilindros e as figuras, troca as cores e vê tudo montado${festasBrevemente(ctx) ? ' em 3D. As reservas abrem brevemente.' : ' antes de reservar. O preço acompanha cada escolha.'}</p>
         <a class="botao botao--champanhe" href="${u(ctx, '/monta/')}">${icone('cubo')} Começar a montar</a>
       </div>
       <div class="monta-faixa__imagem">${imgCena(ctx, 'palco-salvia', 'quadrado', { sizes: '(min-width: 1000px) 40vw, 90vw', alt: 'Cenário em verde-sálvia: arco triplo, balões, cilindros e mesa de ripas' })}</div>
@@ -237,7 +247,7 @@ ${fila(ctx, { id: 't-cenarios', titulo: 'Cenários completos', frase: 'Peças qu
 ${ocasioes(ctx)}`;
   const { site, entregas } = ctx.dados;
   return pagina(ctx, {
-    titulo: 'Encanto Real — Decoração de festas: aluguer e venda no Norte',
+    titulo: festasBrevemente(ctx) ? 'Encanto Real — Festas e presentes personalizados' : 'Encanto Real — Decoração de festas: aluguer e venda no Norte',
     descricao: site.descricao,
     caminho: proposta ? `/propostas/${variante}/` : '/',
     indexar: !proposta,

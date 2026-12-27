@@ -206,7 +206,10 @@ prova(pPlaca?.tresD === false && pPlaca.imagem?.tipo === 'foto' && !placa.includ
 prova(/<img[^>]*class="img-foto galeria__imagem"[^>]*src="\/assets\/fotos\/mesa-teste-2-/.test(placa) && /\/assets\/fotos\/mesa-teste-2-[0-9a-f]{10}-partilha\.jpg/.test(placa.match(/<meta property="og:image" content="([^"]+)"/)?.[1] || ''), 'a fotografia na ficha e na partilha');
 prova(!existsSync(S('loja/postal-teste/index.html')) && !cat.produtos.some((p) => p.id === 'postal-teste') && /Um personalizado precisa de pelo menos uma fotografia\./.test(avisosDoBuild), 'um personalizado sem fotografia fica fora do site');
 prova(placa.includes('Envio por correio por 4,50 € (grátis a partir de 60 €), ou levantamento grátis em Esposende.'), 'com o preço do correio, a ficha diz o envio por correio');
-prova((await ler('ajuda/entregas/index.html')).includes('<strong>Personalizados:</strong> envio por correio para todo o país, 4,50 € (grátis a partir de 60 €), ou levantamento em Esposende.'), 'e as entregas também');
+const entregasHtml = (await ler('ajuda/entregas/index.html')).replace(/\u00a0/g, ' ');
+prova(cat.pagamentos?.festas === 'brevemente' // com as festas fechadas, a página só diz o que se cobra hoje
+  ? /Correio<\/th><td>Todo o país<\/td><td>4,50 €<small> · grátis a partir de 60 €<\/small>/.test(entregasHtml) && !entregasHtml.includes('Zona 1')
+  : entregasHtml.includes('<strong>Personalizados:</strong> envio por correio para todo o país, 4,50 € (grátis a partir de 60 €), ou levantamento em Esposende.'), 'e as entregas também');
 prova(pPlaca?.aluguer === null && /Os personalizados só se vendem: tire o aluguer/.test(avisosDoBuild) && !placa.includes('value="aluguer"'), `um aluguer num personalizado: aviso, e não chega ao catálogo nem à ficha (${JSON.stringify(pPlaca?.aluguer)})`);
 prova(!existsSync(S('loja/caneca-teste/index.html')) && !cat.produtos.some((p) => p.id === 'caneca-teste'), 'um campo a mais estragado tira a peça do site');
 prova(/<label class="opcao__rotulo" for="texto-nome">A frase /.test(placa) && placa.includes('<label class="opcao__rotulo" for="extra-data">A data</label>') && placa.includes('maxlength="10"'), 'a peça nova: «A frase» e o campo a mais, com o máximo de letras');
