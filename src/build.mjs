@@ -6,6 +6,8 @@
 //   node src/build.mjs --api=https://…       o Worker das encomendas (por omissão https://encomendas.encantoreal.pt)
 //   node src/build.mjs --pagamentos=online --saida=.cache/pagamentos   os pagamentos ligados sem mexer no
 //                                            content/site.json, só para a prova (scripts/provar-pagamentos.mjs)
+//   node src/build.mjs --contas=abertas --saida=.cache/conta   a conta de cliente à vista, só para a prova
+//                                            (scripts/provar-conta.mjs)
 import { mkdir, rm, writeFile, readFile, cp, readdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -35,6 +37,9 @@ if (FORCAR_PAGAMENTOS !== null && !MODOS_PAGAMENTO.includes(FORCAR_PAGAMENTOS)) 
 // --festas=abertas|brevemente só serve às provas, como o --pagamentos.
 const FORCAR_FESTAS = arg('festas', null);
 if (FORCAR_FESTAS !== null && !['abertas', 'brevemente'].includes(FORCAR_FESTAS)) throw new Error('--festas tem de ser abertas ou brevemente');
+// A conta de cliente está escondida (ver ctx.contas, mais abaixo): o --contas=abertas só serve à prova.
+const FORCAR_CONTAS = arg('contas', null);
+if (FORCAR_CONTAS !== null && FORCAR_CONTAS !== 'abertas') throw new Error('--contas tem de ser abertas');
 const avisosAbrir = new Set();
 const DESCRICAO_BREVEMENTE = 'Presentes personalizados, feitos à medida em Esposende. Brevemente, arcos, painéis, cilindros e figuras em MDF para a sua festa.';
 
@@ -119,7 +124,7 @@ async function main() {
   const ctx = { base: BASE, siteUrl: SITE_URL, raiz: RAIZ, dados, versao, preVisualizacao: !ENSAIO_ABERTA && dados.site.preVisualizacao !== false, paginas: new Map(), api: API, pagamentos: pagamentosDoSite(dados.site) };
   // A conta de cliente (27 dez 2026): só existia no browser, e as encomendas a sério não entram nela. Uma conta que não
   // guarda nada não se mostra: volta com `"contas": true` no content/site.json, quando houver uma no servidor.
-  ctx.contas = dados.site.contas === true;
+  ctx.contas = dados.site.contas === true || FORCAR_CONTAS === 'abertas';
   // Com as festas ainda fechadas, a loja não se descreve como se já alugasse (a do content/site.json é a das festas abertas).
   if (ctx.pagamentos.festas === 'brevemente') dados.site.descricao = DESCRICAO_BREVEMENTE;
   else console.log('aviso: as festas estão abertas: as regras do aluguer (sinal, caução, prazos, zonas) são as propostas de nov 2026; confirmar com a dona antes de publicar');

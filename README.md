@@ -15,6 +15,7 @@ python3 scripts/partilha.py              # imagens de partilha (JPEG 1200×630) 
 node src/build.mjs                       # _site/ (o mesmo para local e para o ar)
 node scripts/testar.mjs                  # provas do SEO e das partilhas no _site (também no CI)
 node scripts/provar-pagamentos.mjs       # o pagamento no site com um Worker de faz-de-conta (Chromium e WebKit)
+node scripts/provar-conta.mjs            # dois toques seguidos não apagam a conta (escondida; o cabeçalho diz como se constrói)
 ```
 
 - **Conteúdo:** `content/` (uma peça por ficheiro em `content/produtos/`, categorias, ocasiões, cupões, entregas,

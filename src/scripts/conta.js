@@ -102,9 +102,13 @@ function confirmar({ titulo, texto, sim, perigo = false }) {
     d.innerHTML = `<div class="janela__caixa"><h2 id="j-titulo">${esc(titulo)}</h2><p>${texto}</p><div class="janela__botoes"><button type="button" class="botao botao--contorno" data-nao>Cancelar</button><button type="button" class="botao ${perigo ? 'botao--perigo' : 'botao--verde'}" data-sim>${esc(sim)}</button></div></div>`;
     document.body.append(d);
     const fim = (v) => { d.close(); d.remove(); resolver(v); };
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-nao]')) fim(false); if (e.target.closest('[data-sim]')) fim(true); });
+    // DOIS TOQUES SEGUIDOS em «Apagar a conta» apagavam-na: num telemóvel estreito, o botão que confirma abre-se por baixo
+    // do mesmo dedo. Acabada de abrir, a janela ainda não ouve toques, nem nos botões nem fora; o Escape fecha-a sempre.
+    let aberta = 0;
+    d.addEventListener('click', (e) => { if (performance.now() - aberta < 600) return; if (e.target === d || e.target.closest('[data-nao]')) fim(false); if (e.target.closest('[data-sim]')) fim(true); });
     d.addEventListener('cancel', (e) => { e.preventDefault(); fim(false); });
     d.showModal();
+    aberta = performance.now();
     d.querySelector('[data-nao]').focus();
   });
 }
