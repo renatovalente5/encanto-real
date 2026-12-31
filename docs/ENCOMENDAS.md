@@ -244,6 +244,10 @@ chave errada).
   O `id` e a `cor` de cada linha são os da peça, para o painel mostrar a imagem dela (null nas encomendas gravadas até
   25 dez 2026, até à próxima mudança).
 - `GET /painel/encomendas/<id>` → a encomenda inteira.
+- `GET /painel/exportar?cursor=` → `{ encomendas: [inteiras…], cursor }`: todas, para o ficheiro que a loja descarrega
+  no painel. Vêm 40 de cada vez, pela ordem do número, cada uma como está nesse momento; pede-se outra vez com o `cursor`
+  que veio, até ele vir `null`. Se uma não se conseguir ler, falha o pedido inteiro: não sai um ficheiro com encomendas a
+  menos. A lista do KV atrasa-se até um minuto, e uma encomenda acabada de fazer pode ainda não vir.
 - `POST /painel/encomendas/<id>/estado` `{ estado, nota?, por, avisar? }` → a encomenda (409 nas transições
   proibidas e quando mudou entretanto). Manda o email que a transição pede (§10).
 - `POST /painel/encomendas/<id>/nota` `{ texto, por }`.
